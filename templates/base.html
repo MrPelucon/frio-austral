@@ -17,15 +17,21 @@
             
             <!-- Logica del boton de Login -->
             <ul class="ul-login">
-                {% if not user.is_authenticated %}
+                {% if user.is_authenticated %}
                     <!-- Lo que ve el usuario SI inicio sesion -->
                     <li class="user-info">
                         <span>Hola, <strong>Benjamin</strong></span>
                     </li>
+                    <li>
+                        <form action="{% url 'logout' %}" method="post" class="logout-form">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-logout">Cerrar sesión</button>
+                        </form>   
+                    </li>
                 {% else %}
                     <!-- Lo que ve el usuario cuando NO ha iniciado sesion -->
                     <li>
-                        <button type="button" class="btn-login">LOGIN</button>
+                        <button type="button" class="btn-login" href="{% url 'login' %}">LOGIN</button>
                     </li>
                 {% endif %}
             </ul>
