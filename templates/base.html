@@ -1,0 +1,51 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Frio Austral{% endblock %}</title>
+     <link rel="stylesheet" href="{% static 'css/styles.css' %}">
+</head>
+<body>
+    <!-- Encabezado -->
+    <header>
+        <nav>
+            <div class="logo">
+                <a href="/">FRÍO AUSTRAL TRACK</a>
+            </div>
+            
+            <!-- Logica del boton de Login -->
+            <ul class="ul-login">
+                {% if user.is_authenticated %}
+                    <!-- Lo que ve el usuario SI inicio sesion -->
+                    <li class="user-info">
+                        <span>Hola, <strong>{{ user.username }}</strong></span>
+                    </li>
+                    <li>
+                        <form action="{% url 'logout' %}" method="post" class="logout-form">
+                            {% csrf_token %}
+                            <button type="submit" class="btn-logout">LOGOUT</button>
+                        </form>
+                    </li>
+                {% else %}
+                    <!-- Lo que ve el usuario cuando NO ha iniciado sesion -->
+                    <li>
+                        <button type="button" class="btn-login">SIGN IN</button>
+                    </li>
+                {% endif %}
+            </ul>
+        </nav>
+    </header>
+    
+    <main>
+        <!-- Contenido dinamico -->
+        {% block content %}
+        {% endblock %}
+    </main>
+
+    <footer>
+        <p>&copy; 2026 - Frio Austral Track - Proyecto Desarrollado por Estudiantes de Ingenieria en Informatica de INACAP Sede Iquique.</p>
+    </footer>
+</body>
+</html>
