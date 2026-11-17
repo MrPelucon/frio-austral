@@ -14,3 +14,9 @@
 .audio-controls button:disabled{opacity:.8;cursor:default}
 @keyframes blink-alert{50%{background:#7f1d1d}}
 @media (prefers-reduced-motion:reduce){.critical-banner{animation:none}}
+.fleet-map{height:565px;margin:0 15px;border:3px solid #475569;border-radius:9px;overflow:hidden;z-index:1}
+.real-fleet-marker{border:0;background:transparent}
+.real-fleet-marker span{display:block;width:16px;height:16px;border:2px solid #fff;border-radius:50%;box-shadow:0 0 0 3px #102941,0 1px 8px #000}
+.map-surface-fallback{position:relative;height:0}
+@media(max-width:1150px){.fleet-map{height:470px}}
+@media(max-width:680px){.fleet-map{height:420px;margin:0 8px}}

@@ -1,47 +1,77 @@
 (() => {
-  const pins = document.querySelectorAll('.fleet-pin');
   const info = document.getElementById('map-info');
-  // Django entrega coordenadas numéricas en data-attributes; así VS Code no confunde las etiquetas con CSS.
-  pins.forEach(pin => {
-    const top = Number(pin.dataset.top);
-    const left = Number(pin.dataset.left);
-    if (Number.isFinite(top) && Number.isFinite(left)) {
-      pin.style.top = `${top}%`;
-      pin.style.left = `${left}%`;
-    }
-  });
-  pins.forEach(pin => pin.addEventListener('click', () => {
-    pins.forEach(p => p.classList.remove('selected'));
-    pin.classList.add('selected');
+  const dataNode = document.getElementById('fleet-data');
+  let trucks = dataNode ? JSON.parse(dataNode.textContent) : [];
+  let map = null;
+  const markers = new Map();
+
+  function showTruck(truck) {
+    if (!info) return;
     info.replaceChildren();
     const title = document.createElement('strong');
-    title.textContent = `${pin.dataset.code} · ${pin.dataset.plate}`;
+    title.textContent = `${truck.code} · ${truck.plate}`;
     const city = document.createElement('span');
-    city.textContent = pin.dataset.city;
+    city.textContent = truck.city;
     const temp = document.createElement('small');
-    temp.textContent = `Última lectura: ${pin.dataset.temp} °C (datos demo)`;
+    temp.textContent = `Última lectura: ${truck.temp === null ? '—' : truck.temp} °C (datos demo)`;
     info.append(title, city, temp);
-  }));
+  }
+
+  function markerColor(truck) {
+    if (truck.severity === 'critica' || truck.state === 'RECHAZADO') return '#ef4444';
+    if (truck.state === 'ENTREGADO') return '#22c55e';
+    if (truck.state === 'RUTA') return '#38bdf8';
+    return '#94a3b8';
+  }
+
+  function renderMap() {
+    const container = document.getElementById('fleet-map');
+    if (!container || typeof L === 'undefined') return;
+    if (!map) {
+      map = L.map(container).setView([-45.8, -72.2], 5);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 18,
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+      }).addTo(map);
+    }
+    markers.forEach(marker => marker.remove());
+    markers.clear();
+    trucks.forEach(truck => {
+      if (!Number.isFinite(truck.latitude) || !Number.isFinite(truck.longitude)) return;
+      const icon = L.divIcon({
+        className: 'real-fleet-marker',
+        html: `<span style="background:${markerColor(truck)}"></span>`,
+        iconSize: [16, 16],
+        iconAnchor: [8, 8]
+      });
+      const marker = L.marker([truck.latitude, truck.longitude], {icon})
+        .addTo(map)
+        .bindPopup(`<strong>${truck.code} · ${truck.plate}</strong><br>${truck.city}<br>${truck.state_label}`);
+      marker.on('click', () => showTruck(truck));
+      markers.set(truck.code, marker);
+    });
+  }
+
+  renderMap();
   document.querySelectorAll('.filter').forEach(button => button.addEventListener('click', () => {
     const selection = button.dataset.filter;
     document.querySelectorAll('.filter').forEach(b => b.classList.toggle('active', b === button));
-    pins.forEach(pin => pin.hidden = selection !== 'ALL' && pin.dataset.status !== selection);
+    markers.forEach((marker, code) => {
+      const truck = trucks.find(item => item.code === code);
+      if (truck) marker.setOpacity(selection === 'ALL' || truck.state === selection ? 1 : 0);
+    });
   }));
   async function refresh() {
     try {
       const resp = await fetch('/api/status/', {credentials:'same-origin', cache:'no-store'});
       if (!resp.ok) return;
       const data = await resp.json();
+      trucks = data.trucks;
       for (const k of ['total', 'bodega', 'ruta', 'entregado', 'rechazado', 'alertas']) {
         const element = document.getElementById('kpi-' + k);
         if (element) element.textContent = data.summary[k];
       }
-      const lookup = new Map(data.trucks.map(t => [t.code, t]));
-      pins.forEach(pin => {
-        const t = lookup.get(pin.dataset.code); if (!t) return;
-        pin.dataset.temp = t.temp === null ? '—' : String(t.temp);
-        pin.classList.toggle('pin-red', t.severity === 'critica');
-      });
+      renderMap();
     } catch (e) { /* Se mantiene último estado visible cuando no hay red */ }
   }
   setInterval(refresh, 20000);

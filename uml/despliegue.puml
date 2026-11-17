@@ -1,0 +1,39 @@
+@startuml
+skinparam shadowing false
+skinparam componentStyle rectangle
+
+node "Dispositivo móvil del conductor" as mobile {
+  component "App móvil / interfaz de conductor" as app
+  database "SQLite local cifrado" as sqlite
+  component "Servicio BLE\n(captura de diseño)" as ble
+  ble --> app : Bluetooth BLE
+  app --> sqlite : SQL cifrado local
+}
+
+node "Servidor local Django / Cloud Provider" as cloud {
+  node "API Gateway / reverse proxy" as gateway
+  component "API REST Django" as api
+  component "Ingesta y evaluación térmica" as ingest
+  component "Alertas y notificaciones" as alerts
+  component "Dashboard gerencial" as dashboard
+  database "PostgreSQL central\nreferencia Cloud" as postgres
+
+  gateway --> api : HTTPS/REST + TLS
+  api --> ingest
+  api --> alerts
+  api --> dashboard
+  ingest --> postgres : PostgreSQL/TLS
+  alerts --> postgres : PostgreSQL/TLS
+  dashboard --> postgres : PostgreSQL/TLS
+}
+
+node "Proveedor de correo" as smtp
+node "Pasarela bancaria" as payment
+node "Sensor térmico del camión" as sensor
+
+sensor --> ble : Bluetooth BLE
+app --> gateway : HTTPS/REST, cola offline
+mobile --> gateway : WSS opcional
+alerts --> smtp : SMTP/TLS
+dashboard --> payment : HTTPS (fuera del prototipo)
+@enduml

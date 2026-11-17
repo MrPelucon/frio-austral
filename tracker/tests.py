@@ -4,6 +4,7 @@ import uuid
 from datetime import timedelta
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
+from django.core.management import call_command
 from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
@@ -32,6 +33,19 @@ class IntegrationTests(TestCase):
     def test_manager_sees_dashboard(self):
         self.client.force_login(self.manager)
         self.assertEqual(self.client.get(reverse("dashboard")).status_code, 200)
+
+    def test_dashboard_contains_real_leaflet_map(self):
+        self.client.force_login(self.manager)
+        response = self.client.get(reverse("dashboard"))
+        self.assertContains(response, 'id="fleet-map"')
+        self.assertContains(response, "leaflet@1.9.4")
+
+    def test_simulate_fleet_advances_truck_and_delivery(self):
+        call_command("simulate_fleet", steps=1, interval=1, deliveries=1)
+        self.truck.refresh_from_db()
+        self.assertIsNotNone(self.truck.latitude)
+        self.assertIsNotNone(self.truck.longitude)
+        self.assertEqual(Delivery.objects.filter(route=self.route).count(), 1)
 
     def test_unauthorized_device_rejected(self):
         response = self.client.post(reverse("ingest_api"), json.dumps({"id": str(uuid.uuid4())}), content_type="application/json")
