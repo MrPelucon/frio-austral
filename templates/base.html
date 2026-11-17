@@ -5,33 +5,27 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}Frio Austral{% endblock %}</title>
-     <link rel="stylesheet" href="{% static 'css/styles.css' %}">
+     <link rel="stylesheet" href="{% static 'css/global.css' %}">
 </head>
 <body>
     <!-- Encabezado -->
     <header>
         <nav>
             <div class="logo">
-                <a href="/">FRÍO AUSTRAL TRACK</a>
+                <a href="/">FRÍO-AUSTRAL TRACK</a>
             </div>
             
             <!-- Logica del boton de Login -->
             <ul class="ul-login">
-                {% if user.is_authenticated %}
+                {% if not user.is_authenticated %}
                     <!-- Lo que ve el usuario SI inicio sesion -->
                     <li class="user-info">
-                        <span>Hola, <strong>{{ user.username }}</strong></span>
-                    </li>
-                    <li>
-                        <form action="{% url 'logout' %}" method="post" class="logout-form">
-                            {% csrf_token %}
-                            <button type="submit" class="btn-logout">LOGOUT</button>
-                        </form>
+                        <span>Hola, <strong>Benjamin</strong></span>
                     </li>
                 {% else %}
                     <!-- Lo que ve el usuario cuando NO ha iniciado sesion -->
                     <li>
-                        <button type="button" class="btn-login">SIGN IN</button>
+                        <button type="button" class="btn-login">LOGIN</button>
                     </li>
                 {% endif %}
             </ul>
