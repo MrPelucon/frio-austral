@@ -1,0 +1,76 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Conductor · Frío-Austral Track{% endblock %}
+{% block pageclass %}page-driver{% endblock %}
+{% block sectionname %}APLICACIÓN MÓVIL DEL CONDUCTOR{% endblock %}
+{% block content %}
+<div class="driver-shell">
+  <div class="connectivity">
+    <div class="connectivity-line"><strong><span class="signal-dot" id="signal-dot"></span><span id="network-label">Verificando conexión...</span></strong><strong class="ble-badge">● BLE simulado</strong></div>
+    <p>El cliente Python adicional conserva lecturas en SQLite y sincroniza al recuperar red. Esta pantalla web requiere servidor.</p>
+  </div>
+  {% if route %}
+  <div class="driver-route-title">
+    <strong>FRÍO-AUSTRAL TRACK | {{ route.name|upper }}</strong>
+    <span>Camión: {{ route.truck.plate }} • Conductor: {{ user.get_full_name|default:user.username }}</span>
+  </div>
+  {% if routes|length > 1 %}<form method="get" class="route-selector"><label for="route-id">Ruta asignada</label><select name="ruta" id="route-id" onchange="this.form.submit()">{% for r in routes %}<option value="{{ r.code }}" {% if r.pk == route.pk %}selected{% endif %}>{{ r.code }} — {{ r.name }}</option>{% endfor %}</select></form>{% endif %}
+  <section class="driver-thermometer" id="thermal-panel" data-state="{{ thermal_state }}" data-status-url="{% url 'driver_status_api' %}?ruta={{ route.code|urlencode }}">
+    <h1>TEMPERATURA CÁMARA DE FRÍO</h1>
+    <div class="thermo-row">
+      <div class="traffic-light"><div class="lights"><i class="{% if thermal_state == 'NORMAL' %}active-green{% endif %}"></i><i class="{% if thermal_state == 'PRECAUCION' or thermal_state == 'RIESGO_RUPTURA' %}active-amber{% endif %}"></i><i class="{% if thermal_state == 'ALERTA_CRITICA' or thermal_state == 'CADENA_ROTA' %}active-red{% endif %}"></i></div><div class="light-labels">ÓPTIMO <span>ALERTA</span> CRÍTICO</div></div>
+      <div id="thermo-value" class="thermo-value {% if thermal_state == 'ALERTA_CRITICA' or thermal_state == 'CADENA_ROTA' %}critical-temp{% elif thermal_state == 'PRECAUCION' or thermal_state == 'RIESGO_RUPTURA' %}warning-temp{% endif %}">
+        {% if latest %}{{ latest.temperature_c|floatformat:1 }} °C{% else %}— °C{% endif %}
+      </div>
+    </div>
+    <p>Rango meta: -18 °C a -22 °C | Alerta crítica: &gt; -15 °C por más de 15 min</p>
+    <small>Estado: <strong id="thermal-state">{{ thermal_state }}</strong> · Última lectura: <span id="thermal-timestamp">{% if latest %}{{ latest.recorded_at|date:"d/m H:i:s" }}{% else %}Sin datos{% endif %}</span></small>
+    <p role="alert" aria-live="assertive" id="critical-banner" class="critical-banner" {% if thermal_state != 'ALERTA_CRITICA' and thermal_state != 'CADENA_ROTA' %}hidden{% endif %}>ALERTA CRÍTICA: Revisar sistema de refrigeración y avisar a operaciones.</p>
+    <div class="audio-controls">
+      <button class="action-btn red" type="button" id="sound-enable">Habilitar sonido de alarmas</button>
+      <small id="sound-status">Los navegadores exigen una interacción antes de permitir audio automático; la alerta visual siempre funciona.</small>
+    </div>
+  </section>
+  <section class="manual-reading">
+    <h2>Registrar lectura manual de prueba</h2>
+    <form action="{% url 'record_reading' %}" method="post" class="reading-form">
+      {% csrf_token %}<input type="hidden" name="route_id" value="{{ route.code }}">
+      <label for="temperature_c">Temperatura (°C)</label>
+      <input type="number" min="-100" max="80" step="0.1" name="temperature_c" id="temperature_c" value="-19.8" required>
+      <button type="submit" class="action-btn primary">Registrar en servidor</button>
+    </form>
+    <small>Lectura manual de simulación; no es captura automática desde BLE.</small>
+  </section>
+  <section class="deliveries-driver">
+    <h2>ENTREGAS DEL DÍA (PRIORIDAD DE RUTA)</h2>
+    {% for delivery in deliveries %}
+    <article class="driver-stop {% if delivery.state == 'ENTREGADO' %}completed{% elif delivery.state == 'EN_RUTA' %}current{% endif %}">
+      <div class="stop-heading"><strong>[#{{ delivery.priority }}] {{ delivery.client }}</strong><span class="status-chip">{{ delivery.get_state_display }}</span></div>
+      <p>{{ delivery.address }}</p>
+      {% if delivery.description %}<p>{{ delivery.description }}</p>{% endif %}
+      {% if delivery.note %}<p class="note">Observación: {{ delivery.note }}</p>{% endif %}
+      {% if delivery.state == 'ENTREGADO' or delivery.state == 'RECHAZADO' %}
+        {% if delivery.evidence %}<a href="{% url 'private_evidence' delivery.pk %}">Ver foto de respaldo</a>{% endif %}
+        {% if delivery.state == 'ENTREGADO' %}<a href="{% url 'certificate_pdf' route.pk %}">Descargar certificado PDF demo</a>{% endif %}
+      {% else %}
+      <form class="delivery-action" method="post" action="{% url 'update_delivery' delivery.pk %}" enctype="multipart/form-data">
+        {% csrf_token %}
+        <div class="touch-zone">ZONA ERGONÓMICA TÁCTIL · PARA OPERAR EN TERRENO</div>
+        <label class="photo-label" for="evidence-{{ delivery.pk }}">1. TOMAR FOTO GUÍA FIRMADA (JPEG/PNG · máx. 3 MB)</label>
+        <input type="file" name="evidence" id="evidence-{{ delivery.pk }}" accept=".jpg,.jpeg,.png,image/jpeg,image/png" capture="environment">
+        <label for="note-{{ delivery.pk }}">2. REGISTRAR INCIDENCIA / CAJA DAÑADA (OPCIONAL SI SE ENTREGA)</label>
+        <textarea id="note-{{ delivery.pk }}" name="note" rows="2" maxlength="1800" placeholder="Indicar merma o motivo de rechazo"></textarea>
+        <div class="delivery-buttons">
+          <button class="action-btn green" type="submit" name="action" value="ENTREGADO">3. CONFIRMAR ENTREGA CLIENTE</button>
+          <button class="action-btn amber" type="submit" name="action" value="RECHAZADO">RECHAZAR ENTREGA</button>
+        </div>
+        <small>Para confirmar se exige fotografía; para rechazar se exige un motivo.</small>
+      </form>
+      {% endif %}
+    </article>
+    {% empty %}<p>No hay entregas asignadas a la ruta.</p>{% endfor %}
+  </section>
+  {% else %}<div class="panel" style="padding:25px">No tienes rutas activas. Consulta a Gerencia.</div>{% endif %}
+</div>
+{% endblock %}
+{% block scripts %}<script src="{% static 'js/driver.js' %}"></script>{% endblock %}

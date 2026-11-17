@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+{% block title %}Acceso · Frío-Austral Track{% endblock %}
+{% block pageclass %}page-login{% endblock %}
+{% block sectionname %}ACCESO CON PERMISOS POR ROL{% endblock %}
+{% block content %}
+<section class="login-wrap">
+  <div class="login-card">
+    <div class="login-icon">❄</div>
+    <p class="eyebrow">Plataforma logística</p>
+    <h1>Bienvenido a Frío-Austral Track</h1>
+    <p>Ingresa con tu cuenta de gerencia o conductor. Las rutas están protegidas por permisos.</p>
+    {% if form.errors %}<div class="error-box">Usuario o contraseña incorrectos.</div>{% endif %}
+    <form action="{% url 'login' %}" method="post" class="login-form">
+      {% csrf_token %}
+      <label for="id_username">Usuario</label>
+      <input type="text" id="id_username" name="username" autocomplete="username" required autofocus>
+      <label for="id_password">Contraseña</label>
+      <input type="password" id="id_password" name="password" autocomplete="current-password" required>
+      <input type="hidden" name="next" value="{{ next }}">
+      <button class="action-btn primary" type="submit">Ingresar a la plataforma</button>
+    </form>
+    <div class="login-footnote">Usuarios demo disponibles después de ejecutar <code>seed_demo</code>: gerencia y hernan. La contraseña la defines tú.</div>
+  </div>
+</section>
+{% endblock %}
