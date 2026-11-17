@@ -2,50 +2,33 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{% block title %}Frio Austral{% endblock %}</title>
-     <link rel="stylesheet" href="{% static 'css/global.css' %}">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Frío-Austral Track, prototipo académico de cadena de frío y trazabilidad logística">
+  <title>{% block title %}Frío-Austral Track{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'css/global.css' %}">
+  {% block head %}{% endblock %}
 </head>
-<body>
-    <!-- Encabezado -->
-    <header>
-        <nav>
-            <div class="logo">
-                <a href="/">FRÍO-AUSTRAL TRACK</a>
-            </div>
-            
-            <!-- Logica del boton de Login -->
-            <ul class="ul-login">
-                {% if user.is_authenticated %}
-                    <!-- Lo que ve el usuario SI inicio sesion -->
-                    <li class="user-info">
-                        <span>Hola, <strong>Benjamin</strong></span>
-                    </li>
-                    <li>
-                        <form action="{% url 'logout' %}" method="post" class="logout-form">
-                            {% csrf_token %}
-                            <button type="submit" class="btn btn-logout">Cerrar sesión</button>
-                        </form>   
-                    </li>
-                {% else %}
-                    <!-- Lo que ve el usuario cuando NO ha iniciado sesion -->
-                    <li>
-                        <button type="button" class="btn-login" href="{% url 'login' %}">LOGIN</button>
-                    </li>
-                {% endif %}
-            </ul>
-        </nav>
-    </header>
-    
-    <main>
-        <!-- Contenido dinamico -->
-        {% block content %}
-        {% endblock %}
-    </main>
-
-    <footer>
-        <p>&copy; 2026 - Frio Austral Track - Proyecto Desarrollado por Estudiantes de Ingenieria en Informatica de INACAP Sede Iquique.</p>
-    </footer>
+<body class="{% block pageclass %}{% endblock %}">
+  <header class="site-header">
+    <a class="brand" href="{% url 'home' %}"><span class="snowflake">❄</span> FRÍO-AUSTRAL TRACK</a>
+    <span class="header-context">{% block sectionname %}CONTROL LOGÍSTICO Y CADENA DE FRÍO{% endblock %}</span>
+    <nav class="header-actions" aria-label="Navegación">
+      {% if user.is_authenticated %}
+        {% if is_manager_user %}<a class="nav-link" href="{% url 'dashboard' %}">Panel</a>{% endif %}
+        <span class="user-pill">{{ user.get_full_name|default:user.username }}</span>
+        <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="logout" type="submit">Salir</button></form>
+      {% else %}
+        <a class="login-header" href="{% url 'login' %}">Iniciar sesión</a>
+      {% endif %}
+    </nav>
+  </header>
+  <div class="notice-demo" role="note">PROTOTIPO ACADÉMICO · datos de camiones, ubicaciones y temperaturas demostrativos · sin monitoreo BLE ni despacho de auxilio real</div>
+  {% if messages %}
+  <div class="messages" aria-live="polite">{% for message in messages %}<div class="message {% if message.tags %}{{ message.tags }}{% endif %}">{{ message }}</div>{% endfor %}</div>
+  {% endif %}
+  <main id="content">{% block content %}{% endblock %}</main>
+  <footer class="site-footer">INACAP Sede Iquique · Ingeniería de Software · Frío-Austral Track — Grupo Alvarez, Rojas, Morales · 2026</footer>
+  {% block scripts %}{% endblock %}
 </body>
 </html>
