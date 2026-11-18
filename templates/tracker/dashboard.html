@@ -1,6 +1,9 @@
 {% extends 'base.html' %}
 {% load static %}
 {% block title %}Dashboard de gerencia · Frío-Austral Track{% endblock %}
+{% block head %}
+<link rel="stylesheet" href="{% static 'vendor/leaflet/leaflet.css' %}">
+{% endblock %}
 {% block sectionname %}DASHBOARD DE CONTROL LOGÍSTICO Y CADENA DE FRÍO{% endblock %}
 {% block content %}
 <div class="dashboard-shell">
@@ -14,25 +17,8 @@
   <div class="dashboard-grid">
     <section class="panel map-panel">
       <div class="panel-head"><h1>MAPA DE FLOTA · LOS LAGOS – CARRETERA AUSTRAL – MAGALLANES</h1><span class="live-label">RUTAS DEMOSTRATIVAS</span></div>
-      <div class="map-surface" role="img" aria-label="Mapa esquemático de posiciones simuladas de la flota, sin cartografía satelital real">
-        <div class="map-hint">POSICIONES GPS DE EJEMPLO · TRAZADO ESQUEMÁTICO (NO SATELITAL)</div>
-        <svg class="route-art" viewBox="0 0 900 570" preserveAspectRatio="none" aria-hidden="true">
-          <path d="M215 0 L235 68 228 125 260 177 224 246 263 326 280 405 325 570" stroke="#244b73" stroke-width="50" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-          <path d="M215 0 L235 68 228 125 260 177 224 246 263 326 280 405 325 570" stroke="#38bdf8" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="8 9" fill="none"/>
-        </svg>
-        <div class="map-region top">PUERTO MONTT</div><div class="map-region mid">AYSÉN</div><div class="map-region bottom">MAGALLANES</div>
-        <div id="fleet-pins" class="fleet-pins">
-          {% for truck in fleet %}
-            <button type="button" class="fleet-pin {% if truck.severity == 'critica' %}pin-red{% elif truck.state == 'RUTA' %}pin-blue{% elif truck.state == 'ENTREGADO' %}pin-green{% else %}pin-muted{% endif %}"
-               data-top="{% widthratio forloop.counter 36 85 %}" data-left="{% cycle '38' '41' '45' '48' '53' '57' '60' %}"
-               data-status="{{ truck.state }}"
-               data-code="{{ truck.code }}" data-city="{{ truck.city }}" data-plate="{{ truck.plate }}"
-               data-temp="{% if truck.temp != None %}{{ truck.temp }}{% else %}—{% endif %}"
-               aria-label="{{ truck.code }} en {{ truck.city }}"></button>
-          {% endfor %}
-        </div>
-        <div class="map-info" id="map-info"><span class="map-info-label">SELECCIONA UN CAMIÓN EN EL MAPA</span><strong>35 unidades · 3 sedes</strong><small>El gráfico representa una ruta conceptual, no geolocalización en vivo</small></div>
-      </div>
+      <div id="fleet-map" class="fleet-map" role="region" aria-label="Mapa geográfico interactivo de posiciones demostrativas de la flota"></div>
+      {{ fleet|json_script:"fleet-data" }}
       <div class="map-filters" aria-label="Filtrar camiones por estado">
         <strong>Filtrar mapa:</strong>
         <button type="button" class="filter active" data-filter="ALL">Todos ({{ summary.total }})</button>
@@ -77,4 +63,7 @@
   <div class="dashboard-note">Datos precargados con <code>seed_demo</code>. Actualización visual cada 20 segundos; no implica sensores Bluetooth, posicionamiento en vivo ni conexión a pasarela Webpay.</div>
 </div>
 {% endblock %}
-{% block scripts %}<script src="{% static 'js/dashboard.js' %}"></script>{% endblock %}
+{% block scripts %}
+<script src="{% static 'vendor/leaflet/leaflet.js' %}"></script>
+<script src="{% static 'js/dashboard.js' %}"></script>
+{% endblock %}

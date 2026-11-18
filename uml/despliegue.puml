@@ -1,0 +1,55 @@
+@startuml
+skinparam shadowing false
+skinparam componentStyle rectangle
+
+node "Dispositivo móvil del conductor" as mobile {
+  component "App móvil / interfaz de conductor" as app
+  database "SQLite local cifrado" as sqlite
+  component "Servicio BLE\n(captura de diseño)" as ble
+  ble --> app : Bluetooth BLE
+  app --> sqlite : SQL cifrado local
+}
+
+node "Servidor local Django / Cloud Provider" as cloud {
+  node "API Gateway / balanceador" as gateway
+  queue "Bus de eventos / cola de telemetria" as events
+  queue "Dead-letter queue" as dlq
+  component "API REST Django" as api
+  node "Replica ingesta 1" as ingest1
+  node "Replica ingesta 2" as ingest2
+  component "Motor de evaluación térmica\n(autoscalado)" as thermal
+  component "Alertas y notificaciones\n(autoscalado)" as alerts
+  component "Generador de certificados PDF\n(autoscalado)" as certificates
+  component "Dashboard gerencial\n(2 replicas)" as dashboard
+  database "PostgreSQL HA\nprimario + replica" as postgres
+  node "Object Storage\ncertificados PDF" as pdfstore
+
+  gateway --> api : HTTPS/REST + TLS
+  api --> ingest1 : replica
+  api --> ingest2 : replica
+  ingest1 --> events : MQTT/AMQP
+  ingest2 --> events : MQTT/AMQP
+  events --> dlq : mensaje fallido
+  events --> thermal : evento de lectura
+  thermal --> alerts : evento térmico
+  alerts --> smtp : SMTP/TLS
+  thermal --> postgres : PostgreSQL/TLS
+  api --> dashboard
+  dashboard --> certificates : solicitud de trazabilidad
+  certificates --> postgres : lectura de ruta
+  certificates --> pdfstore : PDF
+  ingest1 --> postgres : PostgreSQL/TLS
+  ingest2 --> postgres : PostgreSQL/TLS
+  dashboard --> postgres : PostgreSQL/TLS
+}
+
+node "Proveedor de correo" as smtp
+node "Pasarela bancaria" as payment
+node "Sensor térmico del camión" as sensor
+
+sensor --> ble : Bluetooth BLE
+app --> gateway : HTTPS/REST, cola offline
+mobile --> gateway : WSS opcional
+alerts --> smtp : SMTP/TLS
+dashboard --> payment : HTTPS (fuera del prototipo)
+@enduml
