@@ -2,8 +2,7 @@
 {% load static %}
 {% block title %}Dashboard de gerencia · Frío-Austral Track{% endblock %}
 {% block head %}
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
-      integrity="sha256-p4NxAoJBhIINfQ3ynh7f4OZVhN3pB1t4fFJ3F2e6J5A=" crossorigin="">
+<link rel="stylesheet" href="{% static 'vendor/leaflet/leaflet.css' %}">
 {% endblock %}
 {% block sectionname %}DASHBOARD DE CONTROL LOGÍSTICO Y CADENA DE FRÍO{% endblock %}
 {% block content %}
@@ -65,8 +64,6 @@
 </div>
 {% endblock %}
 {% block scripts %}
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
-        integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
-        crossorigin=""></script>
+<script src="{% static 'vendor/leaflet/leaflet.js' %}"></script>
 <script src="{% static 'js/dashboard.js' %}"></script>
 {% endblock %}

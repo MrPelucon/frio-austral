@@ -2,6 +2,8 @@
 import json
 import uuid
 from datetime import timedelta
+from pathlib import Path
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
 from django.core.management import call_command
@@ -38,7 +40,22 @@ class IntegrationTests(TestCase):
         self.client.force_login(self.manager)
         response = self.client.get(reverse("dashboard"))
         self.assertContains(response, 'id="fleet-map"')
-        self.assertContains(response, "leaflet@1.9.4")
+        self.assertContains(response, "/static/vendor/leaflet/leaflet.css")
+        self.assertContains(response, "/static/vendor/leaflet/leaflet.js")
+
+    def test_dashboard_map_script_uses_public_esri_tiles(self):
+        script = (Path(settings.BASE_DIR) / "static" / "js" / "dashboard.js").read_text(encoding="utf-8")
+        self.assertIn("server.arcgisonline.com", script)
+
+    def test_activity1_document_covers_cloud_rubric(self):
+        activity1 = (Path(settings.BASE_DIR) / "docs" / "generar_informe_pdf.py").read_text(encoding="utf-8")
+        for term in ("SaaS", "PaaS", "IaaS", "420", "30.240", "PostgreSQL", "dead-letter", "RTO", "RPO"):
+            self.assertIn(term, activity1)
+
+    def test_deployment_document_covers_resilient_topology(self):
+        uml = (Path(settings.BASE_DIR) / "uml" / "despliegue.puml").read_text(encoding="utf-8")
+        for term in ("Replica ingesta", "Dead-letter", "PostgreSQL HA", "Object Storage"):
+            self.assertIn(term, uml)
 
     def test_simulate_fleet_advances_truck_and_delivery(self):
         call_command("simulate_fleet", steps=1, interval=1, deliveries=1)

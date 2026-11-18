@@ -26,12 +26,18 @@
 
   function renderMap() {
     const container = document.getElementById('fleet-map');
-    if (!container || typeof L === 'undefined') return;
+    if (!container || typeof L === 'undefined') {
+      if (container) {
+        container.textContent = 'No fue posible cargar el componente de mapa.';
+        container.classList.add('map-load-error');
+      }
+      return;
+    }
     if (!map) {
       map = L.map(container).setView([-45.8, -72.2], 5);
-      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
         maxZoom: 18,
-        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+        attribution: 'Tiles &copy; Esri'
       }).addTo(map);
     }
     markers.forEach(marker => marker.remove());

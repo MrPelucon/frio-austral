@@ -11,19 +11,35 @@ node "Dispositivo móvil del conductor" as mobile {
 }
 
 node "Servidor local Django / Cloud Provider" as cloud {
-  node "API Gateway / reverse proxy" as gateway
+  node "API Gateway / balanceador" as gateway
+  queue "Bus de eventos / cola de telemetria" as events
+  queue "Dead-letter queue" as dlq
   component "API REST Django" as api
-  component "Ingesta y evaluación térmica" as ingest
-  component "Alertas y notificaciones" as alerts
-  component "Dashboard gerencial" as dashboard
-  database "PostgreSQL central\nreferencia Cloud" as postgres
+  node "Replica ingesta 1" as ingest1
+  node "Replica ingesta 2" as ingest2
+  component "Motor de evaluación térmica\n(autoscalado)" as thermal
+  component "Alertas y notificaciones\n(autoscalado)" as alerts
+  component "Generador de certificados PDF\n(autoscalado)" as certificates
+  component "Dashboard gerencial\n(2 replicas)" as dashboard
+  database "PostgreSQL HA\nprimario + replica" as postgres
+  node "Object Storage\ncertificados PDF" as pdfstore
 
   gateway --> api : HTTPS/REST + TLS
-  api --> ingest
-  api --> alerts
+  api --> ingest1 : replica
+  api --> ingest2 : replica
+  ingest1 --> events : MQTT/AMQP
+  ingest2 --> events : MQTT/AMQP
+  events --> dlq : mensaje fallido
+  events --> thermal : evento de lectura
+  thermal --> alerts : evento térmico
+  alerts --> smtp : SMTP/TLS
+  thermal --> postgres : PostgreSQL/TLS
   api --> dashboard
-  ingest --> postgres : PostgreSQL/TLS
-  alerts --> postgres : PostgreSQL/TLS
+  dashboard --> certificates : solicitud de trazabilidad
+  certificates --> postgres : lectura de ruta
+  certificates --> pdfstore : PDF
+  ingest1 --> postgres : PostgreSQL/TLS
+  ingest2 --> postgres : PostgreSQL/TLS
   dashboard --> postgres : PostgreSQL/TLS
 }
 

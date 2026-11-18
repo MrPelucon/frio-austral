@@ -25,7 +25,7 @@ Abra `http://127.0.0.1:8000/login/`.
 
 ## Mapa geográfico interactivo
 
-El dashboard usa Leaflet y teselas públicas de OpenStreetMap. No requiere API key. Las coordenadas y movimientos son simulados y están respaldados por `Truck.latitude`/`Truck.longitude`. Si la red no puede cargar teselas, la interfaz conserva los datos de la última actualización y el dashboard sigue accesible desde el servidor local.
+El dashboard usa Leaflet servido localmente desde `static/vendor/leaflet` y teselas públicas Esri, con respaldo CARTO. No requiere API key. Las coordenadas y movimientos son simulados y están respaldados por `Truck.latitude`/`Truck.longitude`. Si el proveedor principal rechaza una tesela, el JavaScript cambia al proveedor de respaldo.
 
 ## Simulación periódica
 
