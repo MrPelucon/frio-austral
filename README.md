@@ -1,91 +1,190 @@
-# Frío-Austral Track
+# Frío-Austral Track — fase 8
 
-Prototipo académico Django para trazabilidad de una flota refrigerada. Ejecuta dashboard gerencial, portal del conductor, API autenticada por dispositivo, persistencia offline SQLite y evaluación térmica. Los datos geográficos, temperaturas, entregas y sensores son demostrativos; no se afirma operación real de BLE, SMTP externo, pagos ni validación en terreno.
+Prototipo académico interdisciplinario. Entrega documental: separación física del backend Django/DRF, frontend React y cliente offline. Las vistas Django originales siguen disponibles por compatibilidad. React implementa las interfaces operacionales del Anexo B, consumiendo la API JWT y los permisos RBAC.
+
+## Estructura
+- backend/: Django 5.2 LTS, tracker (módulo existente), api (base DRF), templates y static heredados.
+- frontend/: React independiente con Vite.
+- offline_client/: CLI SQLite; friotrack/: lógica compartida de prototipo, cifrado y PDF.
+- tests/: pruebas offline; backend/tracker y backend/api: pruebas Django.
+- docs/, uml/, sql/: documentación, diseño y scripts.
 
 ## Requisitos
+Python 3.12 recomendado, Node.js 22.12+ (o 24 LTS), MySQL 8.4. En Linux, mysqlclient puede requerir python3-dev, pkg-config y libmysqlclient-dev o default-libmysqlclient-dev.
 
-- Windows o Linux con Python 3.11 o superior compatible con Django 5.2
-- Dependencias: `pip install -r requirements.txt`
+## Inicio rápido en Windows (Fase 8)
 
-## Ejecución local
+En un equipo nuevo: instalar Python 3.12, Node.js 22.12+ (o 24 LTS) y MySQL Server 8.4, iniciando su servicio. Tener conexión a Internet para pip/npm. Descargar o descomprimir únicamente el código, sin copiar .venv, node_modules ni secretos.
 
-```powershell
-python -m venv .venv
-.venv\Scripts\activate
-python -m pip install -r requirements.txt
-python manage.py migrate
-python manage.py seed_demo --password "DemoSegura123!"
-python manage.py runserver
-```
+    .\SETUP.bat
+    .\INICIAR.bat
 
-Abra `http://127.0.0.1:8000/login/`.
+SETUP instala dependencias, configura archivos .env si faltan, ofrece aprovisionamiento MySQL local con autorización, aplica migraciones, permite crear administrador y datos demo solo en una base vacía, instala React y lo compila. En una BD existente no restablece usuarios, roles, contraseñas ni datos demo; respaldar antes de aplicar migraciones. INICIAR abre Django y React en consolas independientes, comprueba ambos servicios y abre http://127.0.0.1:5173/. Cerrar ambas ventanas para detenerlos. VERIFICAR ejecuta pruebas, no levanta servidores. setup_demo.bat es alias de SETUP.bat.
 
-- Gerencia: `gerencia` / contraseña indicada.
-- Conductor: `hernan` / contraseña indicada.
+Consultar [guía de instalación externa](docs/entrega/instalacion_windows.md) para las preguntas, credenciales, permisos de pruebas y solución de errores. Los scripts son para desarrollo local (no exponen el sistema a otras máquinas).
 
-## Mapa geográfico interactivo
+## Backend (PowerShell desde la raíz)
 
-El dashboard usa Leaflet servido localmente desde `static/vendor/leaflet` y teselas públicas Esri, con respaldo CARTO. No requiere API key. Las coordenadas y movimientos son simulados y están respaldados por `Truck.latitude`/`Truck.longitude`. Si el proveedor principal rechaza una tesela, el JavaScript cambia al proveedor de respaldo.
+    python -m venv .venv
+    .\.venv\Scripts\Activate.ps1
+    python -m pip install -r backend/requirements.txt
+    if (-not (Test-Path backend/.env)) { Copy-Item backend/.env.example backend/.env }
+    python -c "import secrets; print(secrets.token_urlsafe(64))"
 
-## Simulación periódica
+No sobrescribir backend/.env existente al actualizar. Copiar el secreto generado en DJANGO_SECRET_KEY dentro de backend/.env. Crear la base de datos en MySQL con sql/00_mysql_database.sql, crear un usuario dedicado (por ejemplo frio_app) con contraseña propia y concederle permisos sobre frio_austral.* necesarios para migrar y operar. Completar DB_USER y DB_PASSWORD; no usar root ni subir el .env. MySQL es el motor predeterminado. Por ejemplo, en MySQL Workbench, conectado como administrador, ejecutar CREATE USER 'frio_app'@'localhost' IDENTIFIED BY '<contraseña propia>'; y GRANT ALL PRIVILEGES ON frio_austral.* TO 'frio_app'@'localhost'; (adaptar el host a la conexión real). No utilizar literalmente el marcador de contraseña. Para ejecutar pruebas MySQL en local, conceder además permisos sobre test_frio_austral.* al usuario de pruebas, nunca en producción. Para una demo heredada exclusivamente local se puede optar por DB_ENGINE=sqlite y DJANGO_DEBUG=1; no valida la rúbrica MySQL. El archivo SQLite anterior y el directorio private_uploads/ permanecen en la raíz si existen; migrar datos existentes a MySQL requiere un procedimiento de exportación/importación validado y no se realiza automáticamente.
 
-Ejecute un ciclo:
+    python manage.py check
+    python manage.py migrate
+    python manage.py makemigrations --check --dry-run
+    python manage.py runserver
 
-```powershell
-python manage.py simulate_fleet --steps 1 --deliveries 3
-```
+Abrir http://127.0.0.1:8000/api/v1/health/ para comprobar DRF y la base de datos. El portal original permanece en http://127.0.0.1:8000/login/.
 
-Ejecute varios ciclos cada 20 segundos:
+Para datos ficticios, ejecutar el comando seed_demo con una contraseña de demostración elegida por el usuario, no una contraseña real:
 
-```powershell
-python manage.py simulate_fleet --steps 100 --interval 20 --deliveries 3
-```
+    python manage.py seed_demo --password "<contraseña de prueba>"
 
-El comando avanza los camiones sobre coordenadas reales de ciudades de Los Lagos, Aysén y Magallanes, crea nuevas entregas pendientes y cierra o rechaza algunas entregas existentes. Es un proceso demostrativo reproducible, no seguimiento GPS real.
+Usuarios: gerencia y hernan, con la contraseña indicada. Usar solo localmente. Para el mapa y las entregas simuladas:
 
-## Sincronización offline
+    python manage.py simulate_fleet --steps 1 --deliveries 3
 
-`offline_client.py` mantiene registros locales en SQLite cifrado con AES-GCM. Consulte:
+El mapa Leaflet usa teselas de terceros; las coordenadas son demostrativas.
 
-```powershell
-python offline_client.py demo-offline
-python offline_client.py estado
-```
+## Frontend (otra terminal)
 
-La sincronización exige `FRIOTRACK_DEVICE_TOKEN` y permite HTTP únicamente contra localhost:
+    cd frontend
+    if (-not (Test-Path .env)) { Copy-Item .env.example .env }
+    npm install
+    npm run dev
 
-```powershell
-$env:FRIOTRACK_DEVICE_TOKEN="<token emitido por issue_device_token>"
-python offline_client.py sincronizar --url http://127.0.0.1:8000 --dev-http
-```
+Abrir http://127.0.0.1:5173/ e iniciar sesión con una cuenta existente. Los datos provienen de la API y MySQL. No introducir secretos en variables VITE_. Para compilar: npm run build. Si se generó package-lock.json, revisar y versionar el lockfile para instalación reproducible con npm ci.
 
-## Controles OWASP implementados
+## Cliente offline y compatibilidad
 
-- **A01 - Broken Access Control:** RBAC por grupos `gerente`/`conductor`; las rutas y evidencias se restringen por relación con el usuario.
-- **A02 - Cryptographic Failures:** claves locales AES-256-GCM, hashes SHA-256 para tokens de dispositivo y cookies HTTPS configurables en producción. Las credenciales y el token no deben versionarse.
-- **A03 - Injection:** acceso Django ORM y parámetros preparados por el conector; SQLite local usa sentencias parametrizadas.
+    python -m offline_client demo-offline
+    python -m offline_client estado
+    python manage.py issue_device_token --help
 
-La configuración TLS 1.3, PostgreSQL gestionado, BLE real y secretos de producción deben implementarse en el proveedor Cloud; el prototipo no incluye esas credenciales ni afirma que estén desplegadas.
+La sincronización usa FRIOTRACK_DEVICE_TOKEN en el entorno y la API de ingesta original. HTTP solo se permite en localhost con --dev-http.
 
-## DDL y arquitectura
+    python -m offline_client sincronizar --url http://127.0.0.1:8000 --dev-http
+    python -m offline_client vigilar --url http://127.0.0.1:8000 --dev-http
 
-- `sql/01_local_sqlite.sql`: almacenamiento local del módulo offline.
-- `sql/02_cloud_postgresql.sql`: DDL de referencia PostgreSQL; no se ejecuta automáticamente sobre SQLite.
-- `tracker/models.py`: esquema real desplegado por migraciones Django.
-- `uml/despliegue.puml`: diagrama UML de despliegue.
+El token se emite mediante issue_device_token, cuya ayuda indica los argumentos. La clave local AES y los datos locales están excluidos de Git.
 
-La arquitectura propuesta separa dispositivo móvil/offline, API Django, persistencia y servicios externos. PostgreSQL, API Gateway, microservicios y Webpay son diseño de referencia y no componentes instalados en esta ejecución local.
+## Pruebas y seguridad
 
-## Pruebas y verificaciones
+    python manage.py test tracker api
+    python -m pytest -q tests
 
-Ejecute la verificación mínima:
+La base de datos de pruebas es independiente de los datos de operación. DRF utiliza JSON y JWT por defecto con permisos autenticados; /api/v1/health/ es pública. El portal original conserva sesiones/CSRF y token de dispositivo, ahora con comprobaciones de permisos de negocio. En producción configurar DJANGO_DEBUG=0, HTTPS real, hosts y orígenes explícitos, secretos, TLS MySQL y SMTP; no se declara desplegado TLS 1.3 del servidor. Los diagramas UML de fase 7 distinguen la topología local MySQL de la propuesta distribuida Cloud. Consultar docs/ai/01_configuracion.md.
 
-```powershell
-python manage.py check
-python manage.py makemigrations --check --dry-run
-python manage.py test tracker
-python -m pytest -q tests
-node --check static\js\dashboard.js
-```
+## Fase 2 — Modelos y ORM
 
-En Windows puede ejecutar `VERIFICAR.bat`.
+Desde la raíz, con el mismo backend/.env de fase 1 y un respaldo de MySQL:
+
+    python manage.py migrate --plan
+    python manage.py migrate
+    python manage.py makemigrations --check --dry-run
+    python manage.py test tracker api monitoring incidents
+
+Para la flota demostrativa, luego de seed_demo:
+
+    python manage.py seed_monitoring --demo
+
+Se crean tres sedes de ejemplo y sensores ficticios para camiones CAM-01 a CAM-35 sin modificar lecturas existentes. Las lecturas previas quedan marcadas LEGACY sin atribución a sensores. Los servicios de monitoring e incidents están disponibles mediante /api/v1/ con permisos de fase 3. Consultar docs/architecture/modelado.md para relaciones, restricciones y límites.
+
+## Fase 3 — JWT y RBAC
+
+Con el mismo backend/.env y después del respaldo de MySQL:
+
+    python manage.py migrate
+    python manage.py seed_roles
+    python manage.py check
+    python manage.py makemigrations --check --dry-run
+    python manage.py test tracker api monitoring incidents accounts
+
+seed_roles añade los permisos iniciales a los grupos administrador, encargado_operaciones, conductor, gerente y operador_logistico; no cambia contraseñas ni miembros. Es una operación explícita de aprovisionamiento: repetirla restaura permisos iniciales que se hayan revocado. No ejecutarla automáticamente después de personalizar roles. Si ya tienes una cuenta ordinaria dedicada a administración, otórgale el rol de negocio:
+
+    python manage.py grant_access_admin --username NOMBRE_EXISTENTE --confirm
+
+No concede acceso de superusuario ni staff. Alternativamente, crea un superusuario con createsuperuser para tareas de mantenimiento. Las API de administración no permiten editar cuentas privilegiadas ni delegar manage_access.
+
+### Endpoints de autenticación
+Base /api/auth/ (también /api/v1/auth/). GET csrf/, POST login/, POST refresh/, POST logout/, GET me/. Login recibe username y password; responde con access, csrfToken y user. Refresh permanece exclusivamente en cookie HttpOnly. Access de 5 minutos; sesión absoluta de 7 días; rotación y blacklist. Logout revoca la sesión y el access aún vigente.
+
+En desarrollo usar el mismo host para ambos servicios: http://127.0.0.1:5173 y http://127.0.0.1:8000. Las llamadas de cookie necesitan credentials: include (fetch) o withCredentials: true (Axios), GET csrf/ y cabecera X-CSRFToken devuelta. Login devuelve un nuevo csrfToken; usar ese token en refresh/logout. Los endpoints de negocio reciben Authorization: Bearer ACCESS. No persistir access ni refresh en localStorage. En producción HTTPS y CSRF_TRUSTED_ORIGINS explícitos, frontend y API del mismo sitio. Consultar docs/architecture/autenticacion.md.
+
+GET /api/v1/routes/ y GET /api/v1/routes/{id}/ comprueban permisos y propiedad. Administración de roles y usuarios: GET/POST /api/auth/roles/ y /api/auth/users/; GET/PATCH con id; GET /api/auth/permissions/. La interfaz React se encuentra en frontend/.
+
+Ejecutar periódicamente python manage.py flushexpiredtokens para limpiar el blacklist de Simple JWT. La limpieza de sesiones y el rate limiting distribuido se planifican para despliegue; el limitador actual es DRF con caché local.
+
+## Fase 4 — API REST y reglas térmicas
+
+    python manage.py migrate
+    python manage.py check
+    python manage.py makemigrations --check --dry-run
+    python manage.py test tracker api monitoring incidents accounts
+    python -m pytest -q tests
+
+No hay dependencias nuevas. Se conserva backend/.env y los roles ya configurados.
+Consultar docs/architecture/api.md para el contrato JSON y los permisos. La API usa JWT; el portal anterior y el cliente de dispositivo conservan sus protocolos. Los nuevos endpoints de lectura web solo permiten origen SIMULADA. El CLI offline anterior también simula, no autentica un sensor BLE físico.
+Ejemplo de simulación instantánea con escenario aislado (solo datos ficticios):
+
+    python manage.py simulate_thermal --new-demo --driver hernan --pattern critica --samples 5 --demo
+
+Para una ruta existente con ventana libre de 20 minutos desde el inicio de la asignación:
+
+    python manage.py simulate_thermal --route RUTA-12 --pattern critica --samples 5 --demo
+
+Para recuperación, usar --pattern recuperacion --samples 1 después de la última lectura. No se inventan timestamps futuros ni se modifican datos anteriores. Si la asignación acaba de crearse, usar --samples 1 o esperar que haya ventana suficiente.
+
+## Fase 5 — Interfaz React integrada
+
+No hay nuevas migraciones. Conservar backend/.env, la base MySQL y los usuarios/roles de la fase 3. Desde la raíz, terminal 1:
+
+    python manage.py check
+    python manage.py migrate
+    python manage.py runserver 127.0.0.1:8000
+
+Terminal 2:
+
+    cd frontend
+    if (-not (Test-Path .env)) { Copy-Item .env.example .env }
+    npm install
+    npm test
+    npm run build
+    npm run dev
+
+Abrir http://127.0.0.1:5173/ (no mezclar localhost y 127.0.0.1 para las cookies). Verificar VITE_API_BASE_URL=http://127.0.0.1:8000 y que backend/.env tenga DJANGO_DEBUG=1 y CORS_ALLOWED_ORIGINS=http://127.0.0.1:5173 en desarrollo. CSRF_TRUSTED_ORIGINS debe permitir ese origen. No sobreescribir .env con los ejemplos.
+
+React: login, dashboard, mapa, monitor de vehículo, sedes/camiones/rutas/sensores/asignaciones, lecturas/series simuladas, alertas, incidencias y acciones, usuarios/roles. Los botones dependen de permisos; Django verifica el acceso en cada solicitud. Los usuarios sin permisos administrativos no necesitan Django Admin. El mapa usa OpenStreetMap en línea (si no hay teselas, queda la tabla). No se representa GPS/BLE en vivo. Access JWT en memoria, refresh HttpOnly, CSRF en autenticación; Axios reintenta una vez ante 401 con renovación serializada. No almacena tokens en localStorage ni sessionStorage.
+
+Si faltan datos demo, configurar seed_roles una sola vez, seed_demo --password con una contraseña local y seed_monitoring --demo. No repetir seed_demo si desea preservar contraseñas o asignaciones anteriores. Para mostrar una crítica inmediatamente, el comando simulate_thermal --new-demo --driver hernan --pattern critica --samples 5 --demo genera un escenario aislado. Para comprobar la recuperación use una lectura normal posterior desde React. La interfaz respeta las ventanas históricas del backend.
+
+Ver docs/architecture/frontend.md para las pantallas, pruebas manuales y límites.
+
+## Fase 6 — QA y seguridad
+
+No hay nuevas migraciones ni dependencias obligatorias. Conservar backend/.env, MySQL y frontend/.env. Desde la raíz:
+
+    python manage.py check
+    python manage.py makemigrations --check --dry-run
+    python manage.py test tracker api monitoring incidents accounts --verbosity 2
+    python -m pytest -q tests
+    cd frontend
+    npm install
+    npm test
+    npm run build
+
+VERIFICAR.bat verifica backend, cliente offline y frontend; requiere Node y dependencias npm instaladas. Consultar docs/qa/plan_pruebas.md (seis casos de la pauta), docs/qa/hallazgos.md (código antes/después y riesgos), docs/qa/resultados.md (evidencia real y pendientes) y docs/ai/06_qa_seguridad.md. La prueba de pagos es solo un contrato simulado, no un servicio integrado a la aplicación del Anexo B.
+
+## Fase 7 — Documentación y entrega
+Consultar [índice de entrega](docs/entrega/indice.md), [trazabilidad](docs/entrega/trazabilidad.md), [aceptación](docs/entrega/aceptacion.md), [contribuciones](docs/entrega/contribuciones.md), [UML](uml/README.md) y [DDL](sql/README.md).
+La rama usa Anexo B como escenario adoptado, no como asignación docente confirmada. No requiere nuevas migraciones ni dependencias de ejecución. El comando export_mysql_schema permite obtener SQL de referencia de migraciones MySQL; generar con BD de pruebas, sin datos. El informe PDF se entrega separadamente. Los diseños Cloud, MFA, WAF y Webpay son propuestas; no se presentan como desplegados. No hay nota garantizada. Conservar la evidencia real y completar contribuciones y portada con datos institucionales.
+
+## Fase 8 — Instalación reproducible
+Rama feature/08-instalacion. Nuevos SETUP.bat, INICIAR.bat actualizado, scripts/local_setup.py, local_policy.py, local_start.py y comando bootstrap_local. No hay nuevas migraciones ni dependencias de ejecución. Las 21 pruebas puras de configuración se ejecutaron en laboratorio con hashes Git verificados; las siete pruebas Django nuevas y el arranque Windows/MySQL completo están pendientes de comprobar. Ver docs/ai/08_instalacion.md.
+
+### Simulación autónoma de flota (Fase 8)
+Para iniciar Django, React y el simulador en consolas separadas: ` .\\INICIAR.bat --simular `. Si los servidores ya están abiertos, ejecutar ` .\\SIMULAR.bat `. Solo datos ficticios, DEBUG=1 y correo de consola. Ctrl+C detiene el worker sin eliminar lecturas. Ver [manual de simulación](docs/entrega/simulacion_en_vivo.md).

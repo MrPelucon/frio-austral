@@ -1,0 +1,32 @@
+@startuml
+title Sincronización offline / online
+actor Conductor
+participant "CLI / captura simulada" as Client
+database SQLite
+participant SyncManager as Sync
+participant "API /api/ingest/" as API
+participant "Servicios + motor térmico" as Engine
+database MySQL
+Conductor -> Client : registrar temperatura
+Client -> SQLite : INSERT UUID, PENDIENTE, GPS cifrado
+Sync -> API : GET /api/v1/health/
+alt sin conectividad
+ Sync -> SQLite : conservar pendientes
+else conectividad
+ loop alertas primero, después lecturas
+  Sync -> SQLite : leer pendientes
+  Sync -> API : POST JSON + token dispositivo
+  API -> Engine : validar actor, ruta, sensor, fecha
+  Engine -> MySQL : transacción / UUID único
+  Engine -> Engine : evaluar rachas
+  MySQL --> Engine : commit
+  Engine --> API : ACK original
+  API --> Sync : 201 / 200 + ACK
+  alt ACK coincide
+   Sync -> SQLite : marcar SINCRONIZADO
+  else error o ACK distinto
+   Sync -> SQLite : conservar PENDIENTE
+  end
+ end
+end
+@enduml

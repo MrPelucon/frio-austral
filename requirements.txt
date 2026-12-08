@@ -1,5 +1,1 @@
-Django>=5.2,<6.3
-cryptography>=42,<48
-reportlab>=4,<5
-pytest>=8,<10
-tzdata>=2025.2,<2028
+-r backend/requirements.txt

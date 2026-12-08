@@ -1,0 +1,21 @@
+# Actividades 1 y 2 — arquitectura y despliegue
+
+## Situación actual y objetivo
+Anexo B de TI2041 (escenario adoptado en el proyecto; confirmar con el docente): monolito modular Django REST Framework, MySQL 8.4, React/Vite independientes, CLI Python con SQLite. Se conserva portal heredado y certificados PDF demostrativos. El diseño objetivo exigido por TI3043 es distribuido basado en eventos. No se confunde un diseño con un servicio desplegado. No se promete latencia cero.
+
+| Modelo | Ventajas | Desventajas | Decisión |
+|---|---|---|---|
+| SaaS | SMTP, IdP MFA y pagos gestionados; operación delegada | coste por uso, dependencia proveedor, contratos | Servicios externos; Webpay/SMTP real/IdP todavía propuestos |
+| PaaS | API, web, bus, BD gestionados; backups, escalado y parches | coste fijo HA, límites de servicio, dependencia | Preferido para backend, consumidores, almacenamiento y frontend |
+| IaaS | Máximo control de OS/red y software | carga de parches, guardias, seguridad y recuperación | Alternativa si políticas o adaptadores requieren control de SO |
+
+## Carga y diseño
+Una muestra por camión cada 300 s: 35/300 = 0,117 lecturas/s promedio, 420/h, 10.080/día, 302.400/30 días y 3.679.200/año. Con dos sensores se duplica. Una desconexión de 8 h acumula 96 por vehículo, 3.360 en toda la flota. Recuperarlas en 60 s implica 56 lecturas/s más tráfico ordinario; dimensionar y medir. No es benchmark.
+Propuesta: API Gateway/WAF → réplicas de ingesta en dos zonas → escritura idempotente y outbox transaccional → bus duradero particionado por ruta/sensor → consumidores térmicos → servicio de notificaciones; otro consumidor produce PDF bajo demanda desde snapshot y guarda versión/huella. El ACK se devuelve después del commit de la lectura, no del correo. Reintentos con backoff y jitter; los mensajes que agotan los reintentos se derivan a una dead-letter queue (DLQ), aislada del flujo principal y revisada por operación antes de su eventual reproceso auditado. Deduplicación UUID, control de orden/event time y watermark para reconciliar capturas tardías. Evitar compartir colas de PDF y alertas; priorizar alertas. Base central HA con réplica y failover, backups/PITR, acceso privado y TLS; réplica de lectura para dashboard, métricas y alertas de lag. La pauta menciona PostgreSQL/MongoDB para el diseño; PostgreSQL es referencia objetivo relacional, MySQL 8.4 es la implementación obligatoria TI2041; no se requiere migrar la entrega. Una eventual migración necesita pruebas y plan de reversión.
+Objetivos propuestos, no medidos: disponibilidad mensual 99,9%, ACK p95 < 2 s bajo 60 lecturas/s, alerta p95 < 30 s después de detección y datos disponibles, RPO <= 5 min, RTO <= 60 min. Ejecutar prueba sostenida y de ráfagas, desconexión de 8 h, caída de réplica y restauración. Medir p95/p99, errores, backlog, CPU, memoria, DB locks y duplicados. Costos: comparar cómputo mínimo en dos zonas, BD HA, almacenamiento GB-mes, eventos, correo, tráfico y backups; sin precios contratados ni estimaciones de facturación no verificadas.
+Actual: evaluación síncrona por ruta y SMTP on_commit; no bus, autoscaling, WAF, MFA ni HA desplegados. Usar métricas para justificar evolución incremental; mantener API de negocio y separar workers cuando exista evidencia de carga.
+
+## UML y responsabilidades
+Ver uml/despliegue.puml (objetivo) y despliegue_actual.puml (real), con BLE, HTTPS/REST, AMQP/TLS, SQL/TLS y SMTP/TLS rotulados. Webpay callback validado en objetivo; no existe pago real.
+Roles técnicos propuestos, no atribución de contribuciones: arquitecto Cloud define SLO, topología y presupuesto; backend desarrolla ORM/API y sincronización; frontend/móvil integra UI/BLE y pruebas de conectividad; QA prepara casos y evidencias; seguridad valida controles y riesgos; operaciones actúa como representante del cliente y acepta criterios. En duplas/tríos una persona puede asumir varios roles; asignar nombres reales en docs/entrega/contribuciones.md.
+Scrumban: backlog por RF/RN y riesgo; ciclos de una semana, WIP 2 tareas/persona, revisión diaria de bloqueos y demo con datos ficticios. Ante pérdida de señal, priorizar almacenamiento y reintentos, posponer pagos externos; no omitir autenticación o pruebas. Definition of Done: revisión por compañero, pruebas de aceptación, migraciones reproducibles, docs y secretos fuera de Git.

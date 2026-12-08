@@ -1,8 +1,9 @@
 """Módulo A: sincronización offline-first, alertas priorizadas y HTTPS/TLS 1.3."""
 import json
-from urllib.request import Request, urlopen
+from urllib.request import Request
 from urllib.error import URLError, HTTPError
-from .security import require_https, strict_tls_context
+from .security import strict_tls_context
+from .transport_security import validate_base_url, secure_opener, confirmed_ack
 import time
 
 
@@ -21,18 +22,19 @@ class SimulatedTransport:
 
     def send_reading(self, record, token):
         if not self.online: raise TransportOffline("Sin 3G/4G/5G")
-        self.cloud.ingest_reading(record, token)
+        return self.cloud.ingest_reading(record, token)
 
     def send_alert(self, alert, token):
         if not self.online: raise TransportOffline("Sin 3G/4G/5G")
-        self.cloud.ingest_alert(alert, token)
+        return self.cloud.ingest_alert(alert, token)
 
 
 class SecureHttpTransport:
     """Cliente de referencia de API; endpoint externo debe exponer /health, /readings, /alerts."""
     def __init__(self, base_url, timeout=5):
-        self.url = require_https(base_url).rstrip("/")
+        self.url = validate_base_url(base_url)
         self.ssl_context = strict_tls_context()
+        self.opener = secure_opener(self.ssl_context)
         self.timeout = timeout
 
     def _request(self, endpoint, token=None, data=None):
@@ -42,7 +44,7 @@ class SecureHttpTransport:
         body = json.dumps(data).encode() if data is not None else None
         req = Request(self.url + endpoint, data=body, headers=headers,
                       method="POST" if body is not None else "GET")
-        with urlopen(req, context=self.ssl_context, timeout=self.timeout) as response:
+        with self.opener.open(req, timeout=self.timeout) as response:
             if not 200 <= response.status < 300:
                 raise ConnectionError("Servidor no confirmó el registro")
             return response.read()
@@ -55,10 +57,10 @@ class SecureHttpTransport:
             return False
 
     def send_reading(self, record, token):
-        self._request("/readings", token, dict(record))
+        return confirmed_ack(self._request("/readings", token, dict(record)), record["id"])
 
     def send_alert(self, alert, token):
-        self._request("/alerts", token, dict(alert))
+        return confirmed_ack(self._request("/alerts", token, dict(alert)), alert["id"])
 
 
 class SyncManager:
@@ -77,8 +79,9 @@ class SyncManager:
         ):
             for record in items:
                 try:
-                    sender(dict(record), self.token)
-                    self.local.mark(table, record["id"]) # ack antes de marcar
+                    answer = sender(dict(record), self.token)
+                    confirmed_ack(answer, record["id"])
+                    self.local.mark(table, record["id"])  # solo después del ACK correspondiente
                     stats[key] += 1
                 except HTTPError: # 4xx/5xx requieren gestión diferenciada, no ACK
                     raise

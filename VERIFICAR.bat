@@ -7,16 +7,24 @@ echo ==== VERIFICACION DE CODIGO Y MIGRACIONES ====
 if errorlevel 1 goto error
 "%PY%" manage.py makemigrations --check --dry-run
 if errorlevel 1 goto error
-"%PY%" manage.py test tracker
+"%PY%" manage.py test tracker api monitoring incidents accounts
 if errorlevel 1 goto error
 "%PY%" -m pytest -q tests
 if errorlevel 1 goto error
 where node >nul 2>&1
-if errorlevel 1 goto finish
-node --check static\js\dashboard.js
 if errorlevel 1 goto error
-node --check static\js\driver.js
+node --check backend\static\js\dashboard.js
 if errorlevel 1 goto error
+node --check backend\static\js\driver.js
+if errorlevel 1 goto error
+call npm --version
+if errorlevel 1 goto error
+pushd frontend
+call npm test
+if errorlevel 1 (popd & goto error)
+call npm run build
+if errorlevel 1 (popd & goto error)
+popd
 :finish
 echo.
 echo PRUEBAS FINALIZADAS SIN FALLOS.

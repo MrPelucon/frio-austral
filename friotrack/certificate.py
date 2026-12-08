@@ -5,7 +5,7 @@ No es firma electrónica ni certificación de conformidad sanitaria.
 from hashlib import sha256
 from os import PathLike
 from datetime import datetime
-import math
+from .thermal_rules import average_temperature
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4
 from reportlab.pdfgen.canvas import Canvas
@@ -23,9 +23,9 @@ def render_certificate(path, records, route_id):
     if not rows:
         raise ValueError('No existen lecturas para el certificado')
     for r in rows:
-        if not isinstance(r['temperature_c'], (float, int)) or not math.isfinite(r['temperature_c']):
-            raise ValueError('Temperatura no numérica o infinita')
+        # Validación compartida: se verifica al calcular la media de la serie.
         datetime.fromisoformat(str(r['timestamp_utc']).replace('Z', '+00:00'))
+    average = average_temperature(r['temperature_c'] for r in rows)
     raw = '\n'.join(f"{r['timestamp_utc']}|{r['temperature_c']}|{r['id']}" for r in rows)
     data_hash = sha256(raw.encode('utf-8')).hexdigest()
     c = Canvas(str(path) if isinstance(path, (str, PathLike)) else path, pagesize=A4)

@@ -6,6 +6,7 @@ import json
 import math
 import os
 import ssl
+import re
 import time
 from urllib.parse import urlparse
 
@@ -80,7 +81,9 @@ def require_route(claims, route_id, driver_id):
 def validate_temperature(value):
     if isinstance(value, bool) or not isinstance(value, (float, int)):
         raise ValueError("Temperatura debe ser numérica")
-    if not math.isfinite(value) or not -100 <= value <= 80:
+    # Comparar antes de convertir a float: los enteros arbitrariamente grandes
+    # pueden desbordar math.isfinite al convertirlos.
+    if not -100 <= value <= 80 or not math.isfinite(value):
         raise ValueError("Temperatura fuera de rango plausible")
     return float(value)
 
@@ -98,3 +101,14 @@ def require_https(url):
     if parsed.scheme != "https" or not parsed.netloc or parsed.username or parsed.password:
         raise ValueError("El endpoint Cloud requiere HTTPS sin credenciales en URL")
     return url
+
+
+def validate_credential_syntax(username, password):
+    """Misma sintaxis que auth.User de Django; la autenticación sigue en Django."""
+    if not isinstance(username, str) or not 1 <= len(username) <= 150:
+        raise ValueError("Nombre de usuario inválido.")
+    if not re.fullmatch(r"[\w.@+-]+", username):
+        raise ValueError("Nombre de usuario contiene caracteres no permitidos.")
+    if not isinstance(password, str) or not 1 <= len(password) <= 256 or "\x00" in password:
+        raise ValueError("Contraseña de formato inválido.")
+    return username, password

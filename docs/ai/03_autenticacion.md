@@ -1,0 +1,4 @@
+# IA-003 — JWT y RBAC
+Herramienta: ChatGPT. Propósito: implementar autenticación web, permisos editables, propiedad de recursos y conservar el acceso de dispositivo. Se mantiene auth.User; grupos y permisos de Django; AccessSession, refresh HttpOnly, CSRF, rotación, blacklist, revocación del access, verificación de usuario activo y cambios de contraseña. API de administración limitada a roles de negocio delegables y usuarios no privilegiados. Se actualizaron comprobaciones del portal legado y pruebas anteriores.
+Validaciones propuestas: python manage.py check; python manage.py migrate; python manage.py seed_roles; python manage.py makemigrations --check --dry-run; python manage.py test tracker api monitoring incidents accounts; python -m pytest -q tests.
+No se ejecutaron pruebas en el ambiente MySQL del usuario. Responsable humano: por completar. Consultar docs/architecture/autenticacion.md para limitaciones.

@@ -1,0 +1,53 @@
+# Fase 8 — Instalación en un equipo externo (Windows)
+
+## Requisitos previos
+- Python 3.12 recomendado (Django admite 3.10+; los wheels de mysqlclient dependen de la versión).
+- Node.js 22.12+ o 24 LTS, npm accesible desde PATH.
+- MySQL Server 8.4 instalado y servicio iniciado. Workbench es opcional; no sustituye MySQL Server.
+- Acceso a Internet para pip y npm. La instalación no descarga ni instala MySQL, Python o Node.
+- Carpeta de proyecto escribible. No copiar .venv, node_modules, .env de otro equipo, datos locales ni credenciales. No requiere permisos de administrador Windows salvo para instalar los requisitos.
+
+## Primera instalación
+Desde la raíz: ` .\SETUP.bat ` (también se puede hacer doble clic).
+1. Comprueba Python y Node/npm; crea .venv si falta; instala requirements.
+2. Si falta backend/.env, solicita nombre BD (frio_austral), usuario (frio_app), puerto (3306), contraseña de aplicación (mínimo 12; Enter genera una aleatoria). Genera SECRET_KEY. Si existe, no lo sobrescribe. La cuenta MySQL no es la cuenta de acceso a React.
+3. Prueba conexión MySQL. Si falla, ofrece crear la BD y cuenta usuario@localhost y conceder permisos solo sobre esa BD. Confirmar únicamente para una instalación local autorizada. Solicita usuario administrativo (root por defecto) y contraseña de MySQL sin eco; no guarda esa contraseña. Si la cuenta de aplicación ya existe, no cambia su contraseña. Si no coincide con la clave o cuenta efectiva, corregir .env o preparar permisos manualmente. Puede quedar la BD/cuenta creada si falla una etapa posterior: las operaciones administrativas MySQL no son transaccionales. El instalador es reejecutable.
+4. Se ofrece conceder permisos sobre test_frio_austral.* (o test_<DB_NAME>) para las pruebas; la BD de pruebas la crea y destruye Django. En una base ya accesible, la opción de pruebas solo concede permisos sobre el esquema test_. Si se omitió, ejecutar SETUP de nuevo y escoger esa opción. No conceder permisos globales.
+5. Crea frontend/.env si falta. Valida VITE_API_BASE_URL local, incluyendo overrides de desarrollo/producción y entorno. Conserva configuración existente.
+6. Django check, migrate, bootstrap_local. En BD vacía permite crear usuario administrador normal con permisos RBAC. Introducir contraseña de al menos 10 caracteres, validada por Django, dos veces. Opcionalmente generar 35 camiones, rutas, sensores, lecturas simuladas y cuentas gerencia/hernan con otra contraseña de prueba elegida en el momento. La contraseña de administrador debe ser distinta de la demo. No hay claves fijas.
+7. npm ci si hay lockfile o npm install si falta; npm run build. Si falla, corregir el mensaje y reejecutar; no se volverán a generar cuentas o datos de una BD ya inicializada.
+
+### Respuestas recomendadas para una demo docente nueva
+BD / usuario / puerto: Enter (frio_austral / frio_app / 3306). Contraseña de aplicación: Enter si la cuenta no existe; si existe, usar su contraseña real. Aprovisionar BD y permisos: s si hace falta; introducir clave MySQL administrativa real. Permisos de pruebas: s. Inicializar roles y administrador: s. Datos demo: s. Elegir dos contraseñas de acceso distintas. No se imprimen ni guardan las contraseñas originales de las cuentas de React.
+
+## Inicio habitual
+` .\INICIAR.bat `
+Valida archivos, puerto 8000 y 5173, Django check y migrate --check. Arranca Django en consola propia, espera respuesta JSON de /api/v1/health/, inicia Vite en otra consola y abre navegador tras confirmar HTTP 200. React: http://127.0.0.1:5173/; Django: http://127.0.0.1:8000/. Si el navegador no se abre, usar la URL manualmente. No mezcla localhost/127.0.0.1 ni expone servidores a la red. Cerrar ambas ventanas o Ctrl+C para detener. Si falla uno, revisar sus ventanas y cerrar ambos antes de reintentar. No mata procesos ajenos por puertos ocupados. No inicia el servicio MySQL ni simula el cliente offline en segundo plano.
+
+## Usuarios
+| Cuenta | Credencial |
+|---|---|
+| administrador | Contraseña elegida en la instalación nueva |
+| gerencia | Contraseña demo elegida, si se aceptaron datos demo |
+| hernan | Misma contraseña demo, si se aceptaron datos demo |
+Los demás conductores ficticios no poseen contraseña utilizable. No se modifican usuarios en una BD existente.
+Para una BD con datos donde falte administrador, revisar roles actuales primero; usar `python manage.py seed_roles` solo si corresponde restaurar los perfiles iniciales (es aditivo), crear una cuenta normal con get_user_model().objects.create_user desde shell con getpass, y ejecutar `python manage.py grant_access_admin --username administrador --confirm`. Para recuperar contraseña de una cuenta existente: `python manage.py changepassword administrador`. No utilizar createsuperuser para sustituir el administrador de negocio.
+
+## Verificación
+` .\VERIFICAR.bat ` comprueba Django, migraciones, todas las pruebas Django y pytest, sintaxis JS heredada, npm test y build. Con Fase 8 se esperan 101 pruebas Django (94 anteriores + 7 nuevas); ejecutar para confirmar. No es necesario ejecutar SETUP cada vez.
+Conservar resultados y el lockfile de npm generado, no subir .env ni secretos.
+
+## Errores frecuentes
+| Síntoma | Acción |
+|---|---|
+| MySQL no disponible / código 2003 | Iniciar el servicio MySQL 8.4, revisar puerto. |
+| MySQL 1045 | Revisar usuario/clave de aplicación o clave administrativa. No borrar cuentas. |
+| MySQL 1044 / test_* | Revisar permisos del usuario dedicado; activar opción de pruebas. |
+| .env incompleto | Completar los campos solicitados sin sobrescribir secretos existentes. |
+| Python/mysqlclient o npm falla | Revisar versión, conexión y paquetes; repetir SETUP. |
+| Puerto ocupado | Cerrar el servidor anterior o proceso propio; no se finalizan automáticamente. |
+| Migraciones pendientes al iniciar | Respaldar BD y ejecutar SETUP, o migrate manualmente. |
+| Cookie / login | Usar 127.0.0.1 en ambos servicios; verificar CORS/CSRF y DJANGO_DEBUG=1. |
+
+## Alcance y evidencias
+Scripts locales de desarrollo/defensa, no despliegue de producción ni migración de datos entre equipos. Para otro host o HTTPS usar configuración de despliegue manual. 21 pruebas pytest de políticas ejecutadas y aprobadas; siete pruebas Django incorporadas pero aún sin ejecutar en MySQL, y sin prueba integral de Windows. Validar primera instalación y reinstalación en una máquina limpia antes de la entrega.

@@ -1,0 +1,13 @@
+@startuml
+title Ciclo de vida de una incidencia
+[*] --> Pendiente : alerta confirmada
+Pendiente --> EnAtencion : attend / manage_incidents
+EnAtencion --> Resuelta : resolve [recuperación normal + acción correctiva]
+Pendiente --> Pendiente : nueva alerta / escalamiento
+EnAtencion --> EnAtencion : observaciones, acciones, recaída
+Resuelta --> [*] : historial inmutable
+note right of Resuelta
+  Nueva anomalía posterior al cierre:
+  nueva incidencia, no reapertura.
+end note
+@enduml

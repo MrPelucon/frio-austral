@@ -1,10 +1,11 @@
-"""Módulo B: detección térmica por continuidad temporal e idempotencia."""
+"""Monitor offline: mismas reglas de umbrales que el servidor."""
 from datetime import datetime
+from .thermal_rules import evaluate_samples, MIN_DURATION_SECONDS, MAX_GAP_SECONDS
 
 THRESHOLD_WARNING_C = -15.0
 THRESHOLD_LOSS_C = -12.0
-MIN_DURATION_SEC = 15 * 60
-MAX_SAMPLE_GAP_SEC = 10 * 60  # brecha superior significa evidencia insuficiente
+MIN_DURATION_SEC = MIN_DURATION_SECONDS
+MAX_SAMPLE_GAP_SEC = MAX_GAP_SECONDS
 
 
 class ThermalMonitor:
@@ -13,43 +14,16 @@ class ThermalMonitor:
 
     def evaluate(self, route_id):
         readings = self.store.for_route(route_id)
-        if not readings:
-            return {"state": "SIN_DATOS", "events": []}
-        latest = readings[-1]
-        current_temp = latest["temperature_c"]
+        state, confirmed = evaluate_samples([
+            (datetime.fromisoformat(row["timestamp_utc"]), row["temperature_c"])
+            for row in readings
+        ])
         events = []
-        active_types = set()
-        for kind, threshold in (("ALERTA_CRITICA", THRESHOLD_WARNING_C),
-                                ("RUPTURA_CADENA", THRESHOLD_LOSS_C)):
-            end = datetime.fromisoformat(latest["timestamp_utc"])
-            if current_temp <= threshold:
-                continue
-            first = latest
-            last_time = end
-            for row in reversed(readings[:-1]):
-                this_time = datetime.fromisoformat(row["timestamp_utc"])
-                gap = (last_time - this_time).total_seconds()
-                if row["temperature_c"] <= threshold or gap > MAX_SAMPLE_GAP_SEC or gap < 0:
-                    break
-                first = row
-                last_time = this_time
-            started = datetime.fromisoformat(first["timestamp_utc"])
-            seconds = (end - started).total_seconds()
-            # "Más de 15 minutos" significa > 900 segundos, no >=.
-            if seconds > MIN_DURATION_SEC:
-                active_types.add(kind)
-                aid = self.store.register_alert(route_id, latest["driver_id"], kind,
-                                               first["timestamp_utc"], latest["timestamp_utc"])
+        if readings:
+            stamp_strings = {datetime.fromisoformat(row["timestamp_utc"]): row["timestamp_utc"] for row in readings}
+            for kind, start, detected in confirmed:
+                aid = self.store.register_alert(route_id, readings[-1]["driver_id"], kind,
+                    stamp_strings[start], stamp_strings[detected])
                 if aid:
-                    events.append({"id": aid, "type": kind, "duration_sec": seconds})
-        if current_temp > THRESHOLD_LOSS_C:
-            state = "RIESGO_RUPTURA"
-        elif current_temp > THRESHOLD_WARNING_C:
-            state = "PRECAUCION"
-        else:
-            state = "NORMAL"
-        if "RUPTURA_CADENA" in active_types:
-            state = "CADENA_ROTA"
-        elif "ALERTA_CRITICA" in active_types:
-            state = "ALERTA_CRITICA"
+                    events.append({"id": aid, "type": kind, "duration_sec": (detected-start).total_seconds()})
         return {"state": state, "events": events}

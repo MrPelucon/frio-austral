@@ -48,3 +48,12 @@ def test_watch_rejects_invalid_interval():
     import pytest
     with pytest.raises(ValueError):
         watch_and_sync(None, 0, max_cycles=1)
+
+
+def test_django_transport_requires_matching_ack(monkeypatch):
+    transport = DjangoTransport("http://localhost:8000", allow_http_local=True)
+    monkeypatch.setattr(transport, "_call", lambda *args: b'{"ack":"other"}')
+    with pytest.raises(ConnectionError):
+        transport.send_reading({"id": "expected"}, "token")
+    monkeypatch.setattr(transport, "_call", lambda *args: b'{"ack":"expected"}')
+    assert transport.send_reading({"id": "expected"}, "token")["ack"] == "expected"
