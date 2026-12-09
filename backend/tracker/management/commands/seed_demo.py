@@ -2,7 +2,8 @@
 from datetime import timedelta
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
-from django.core.management.base import BaseCommand
+from django.core.management.base import BaseCommand, CommandError
+from django.conf import settings
 from django.utils import timezone
 from tracker.models import Truck, Route, Delivery, TemperatureReading, ThermalAlert
 
@@ -13,6 +14,8 @@ class Command(BaseCommand):
         parser.add_argument("--password", required=True, help="Contraseña inicial de los usuarios demo")
 
     def handle(self, *args, **opts):
+        if not settings.DEBUG:
+            raise CommandError("Los datos demo solo se permiten en desarrollo local (DEBUG=1).")
         password = opts["password"]
         if len(password) < 10:
             raise ValueError("Use una contraseña demo de al menos 10 caracteres")

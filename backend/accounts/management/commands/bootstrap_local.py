@@ -9,6 +9,7 @@ from django.core.management import call_command
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 from accounts.roles import seed_roles
+from accounts.demo_credentials import DEMO_PASSWORD, demo_users, write_demo_credentials
 from fleet.models import Branch
 from monitoring.models import Sensor, SensorAssignment
 from tracker.models import Truck, Route
@@ -35,11 +36,39 @@ def read_password(label, users):
 class Command(BaseCommand):
     help = "Prepara roles y administrador, con datos demo opcionales, solo en una base vacia."
 
+    def add_arguments(self, parser):
+        parser.add_argument("--actualizar-demo", action="store_true", help="Actualizar solo las claves de las dos cuentas demo existentes, con confirmacion.")
+
     def handle(self, *args, **options):
         if not settings.DEBUG:
             raise CommandError("Solo se permite en desarrollo local (DEBUG=1).")
+        if options["actualizar_demo"]:
+            if not demo_users():
+                raise CommandError("No se reconocieron ambas cuentas demo originales; no se modificaran usuarios.")
+            if input("Restablecer solo las claves demo de gerencia y hernan? [s/N]: ").strip().lower() not in ("s", "si", "sí"):
+                self.stdout.write("Actualizacion cancelada; cuentas intactas.")
+                return
+            with transaction.atomic():
+                users = demo_users()
+                if not users:
+                    raise CommandError("Las cuentas demo cambiaron; no se modificaran usuarios.")
+                locked = list(get_user_model().objects.select_for_update().filter(pk__in=[u.pk for u in users]))
+                if {u.pk for u in demo_users()} != {u.pk for u in locked}:
+                    raise CommandError("Las cuentas demo cambiaron; no se modificaran usuarios.")
+                for user in locked:
+                    if not user.check_password(DEMO_PASSWORD):
+                        user.set_password(DEMO_PASSWORD)
+                        user.save(update_fields=["password"])
+            if not write_demo_credentials():
+                raise CommandError("No se pudieron verificar las credenciales demo.")
+            self.stdout.write(self.style.SUCCESS("Cuentas demo actualizadas. Consulte credenciales demo.txt."))
+            return
         if not is_empty():
             self.stdout.write("Base ya inicializada: se conservan usuarios, roles y datos.")
+            if write_demo_credentials():
+                self.stdout.write("Credenciales verificadas en credenciales demo.txt.")
+            elif demo_users():
+                self.stdout.write("Las claves demo existentes se conservan. Para actualizarlas: python manage.py bootstrap_local --actualizar-demo")
             self.stdout.write("Si falta un administrador, consulte la guia de aprovisionamiento manual.")
             return
         User = get_user_model()
@@ -49,8 +78,7 @@ class Command(BaseCommand):
         admin = User(username="administrador", first_name="Administrador")
         password = read_password("Contrasena para administrador", [admin])
         demo = input("Crear 35 camiones ficticios y cuentas gerencia / hernan? [s/N]: ").strip().lower() in ("s", "si", "sí")
-        demo_password = read_password("Contrasena compartida SOLO de las cuentas demo",
-            [User(username="gerencia"), User(username="hernan")]) if demo else None
+        demo_password = DEMO_PASSWORD if demo else None
         if demo and password == demo_password:
             raise CommandError("Use una contrasena distinta para el administrador y las cuentas demo.")
         with transaction.atomic():
@@ -70,4 +98,6 @@ class Command(BaseCommand):
                                      recorded_at=timezone.now(), temperature_c=-20.0)
         self.stdout.write(self.style.SUCCESS("Administrador creado sin privilegios staff ni superuser."))
         if demo:
-            self.stdout.write("Cuentas de demostracion: gerencia y hernan. Use la clave que eligio.")
+            if not write_demo_credentials():
+                raise CommandError("No se pudieron verificar las credenciales demo.")
+            self.stdout.write("Cuentas de demostracion: gerencia y hernan. Consulte credenciales demo.txt en la raiz.")

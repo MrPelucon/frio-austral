@@ -30,3 +30,6 @@ coverage/
 *.pdf
 *.zip
 !docs/entrega/informe_tecnico_TI3043.pdf
+
+# Credenciales ficticias generadas localmente
+/credenciales demo.txt

@@ -15,11 +15,11 @@ Desde la raíz: ` .\SETUP.bat ` (también se puede hacer doble clic).
 4. Se ofrece conceder permisos sobre test_frio_austral.* (o test_<DB_NAME>) para las pruebas; la BD de pruebas la crea y destruye Django. En una base ya accesible, la opción de pruebas solo concede permisos sobre el esquema test_. Si se omitió, ejecutar SETUP de nuevo y escoger esa opción. No conceder permisos globales.
 5. Crea frontend/.env si falta. Valida VITE_API_BASE_URL local, incluyendo overrides de desarrollo/producción y entorno. Conserva configuración existente.
 6. npm ci (lockfile existente) o npm install, incluyendo dependencias dev y opcionales, y npm run build, antes de aplicar migraciones.
-7. Django check, migrate, bootstrap_local. En BD vacía permite crear usuario administrador normal con permisos RBAC. Introducir contraseña de al menos 10 caracteres, validada por Django, dos veces. Opcionalmente generar 35 camiones, rutas, sensores, lecturas simuladas y cuentas gerencia/hernan con otra contraseña de prueba elegida en el momento. La contraseña de administrador debe ser distinta de la demo. No hay claves fijas.
+7. Django check, migrate, bootstrap_local. En BD vacía permite crear usuario administrador normal con permisos RBAC. Introducir contraseña de al menos 10 caracteres, validada por Django, dos veces. Opcionalmente generar 35 camiones, rutas, sensores, lecturas simuladas y cuentas gerencia/hernan con contraseña demo fija y pública DemoSegura123!. La contraseña del administrador debe ser distinta. Al terminar se genera credenciales demo.txt en la raíz, excluido de Git.
 8. Si falla, el instalador identifica la etapa. Corrija el primer error y reejecute; no se regeneran cuentas o datos de una BD ya inicializada.
 
 ### Respuestas recomendadas para una demo docente nueva
-BD / usuario / puerto: Enter (frio_austral / frio_app / 3306). Contraseña de aplicación: Enter si la cuenta no existe; si existe, usar su contraseña real. Aprovisionar BD y permisos: s si hace falta; introducir clave MySQL administrativa real. Permisos de pruebas: s. Inicializar roles y administrador: s. Datos demo: s. Elegir dos contraseñas de acceso distintas. No se imprimen ni guardan las contraseñas originales de las cuentas de React.
+BD / usuario / puerto: Enter (frio_austral / frio_app / 3306). Contraseña de aplicación: Enter si la cuenta no existe; si existe, usar su contraseña real. Aprovisionar BD y permisos: s si hace falta; introducir clave MySQL administrativa real. Permisos de pruebas: s. Inicializar roles y administrador: s. Datos demo: s. Elegir una contraseña propia para administrador, distinta de la clave demo. Las cuentas demo se configuran automáticamente. El TXT solo contiene credenciales ficticias, nunca la clave del administrador o MySQL.
 
 ## Inicio habitual
 ` .\INICIAR.bat `
@@ -29,9 +29,9 @@ Valida archivos, puerto 8000 y 5173, Django check y migrate --check. Arranca Dja
 | Cuenta | Credencial |
 |---|---|
 | administrador | Contraseña elegida en la instalación nueva |
-| gerencia | Contraseña demo elegida, si se aceptaron datos demo |
-| hernan | Misma contraseña demo, si se aceptaron datos demo |
-Los demás conductores ficticios no poseen contraseña utilizable. No se modifican usuarios en una BD existente.
+| gerencia | DemoSegura123!, si se aceptaron datos demo |
+| hernan | DemoSegura123!, si se aceptaron datos demo |
+Los demás conductores ficticios no poseen contraseña utilizable. SETUP no modifica usuarios en una BD existente. Si las cuentas demo originales tienen claves anteriores, se pueden actualizar expresamente con `.venv\\Scripts\\python.exe manage.py bootstrap_local --actualizar-demo` y confirmar. No se recrean rutas, camiones ni sensores; MFA no se deshabilita. Solo se escribe el TXT si se verifican ambas claves. No ejecutar con datos reales o en producción.
 Para una BD con datos donde falte administrador, revisar roles actuales primero; usar `python manage.py seed_roles` solo si corresponde restaurar los perfiles iniciales (es aditivo), crear una cuenta normal con get_user_model().objects.create_user desde shell con getpass, y ejecutar `python manage.py grant_access_admin --username administrador --confirm`. Para recuperar contraseña de una cuenta existente: `python manage.py changepassword administrador`. No utilizar createsuperuser para sustituir el administrador de negocio.
 
 ## Verificación

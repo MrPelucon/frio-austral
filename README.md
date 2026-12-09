@@ -192,3 +192,6 @@ Rama feature/08-instalacion. Nuevos SETUP.bat, INICIAR.bat actualizado, scripts/
 
 ### Simulación autónoma de flota (Fase 8)
 Para iniciar Django, React y el simulador en consolas separadas: ` .\\INICIAR.bat --simular `. Si los servidores ya están abiertos, ejecutar ` .\\SIMULAR.bat `. Solo datos ficticios, DEBUG=1 y correo de consola. Ctrl+C detiene el worker sin eliminar lecturas. Ver [manual de simulación](docs/entrega/simulacion_en_vivo.md).
+
+### Credenciales demo locales
+Al aceptar los datos demo en SETUP, gerencia y hernan reciben automáticamente la contraseña ficticia DemoSegura123!. El archivo `credenciales demo.txt` se genera en la raíz del proyecto y está excluido de Git. No contiene contraseñas de administrador ni MySQL. Para una instalación demo existente, `python manage.py bootstrap_local --actualizar-demo` permite actualizar solo esas dos cuentas, previa confirmación y verificación de la identidad demo. No se recrean datos ni se cambia MFA. Nunca usar estas claves en producción.
