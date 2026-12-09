@@ -63,6 +63,7 @@ def mysql_error_message(code):
         1044: "El usuario no tiene permisos para la base. Revise los GRANT del esquema.",
         1045: "Usuario o clave de MySQL incorrectos, o cuenta no permitida desde este host. Si la cuenta ya existe, use su clave real en backend/.env.",
         1049: "La base de datos no existe. Puede crearla con el aprovisionamiento local.",
+        1410: "GRANT rechazado. Compruebe que exista la cuenta exacta usuario@localhost y que la cuenta administrativa tenga los privilegios necesarios con GRANT OPTION. En Workbench: SELECT CURRENT_USER(); SHOW GRANTS;",
         2002: "MySQL Server no responde. Inicie el servicio y compruebe host y puerto.",
         2003: "MySQL Server no responde. Inicie el servicio y compruebe host y puerto.",
         2005: "No se pudo resolver el host MySQL. Revise DB_HOST.",

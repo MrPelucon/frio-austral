@@ -97,11 +97,34 @@ def provision_local(config, tests_only=False):
                             + ".* TO %s@'localhost'", (user,))
             if not tests_only:
                 grant(db)
-            if tests_only or yes("Conceder tambien permisos sobre test_" + db + " para VERIFICAR.bat"):
+            if tests_only:
                 grant("test_" + db)
         connection.commit()
     finally:
         connection.close()
+
+
+def optional_test_grants(config):
+    """Los permisos de pruebas nunca invalidan una conexion principal correcta."""
+    import MySQLdb
+    if not yes("Aprovisionar permisos de pruebas MySQL (requiere administrador local)"):
+        print("Permisos de pruebas omitidos. VERIFICAR.bat requiere configurarlos aparte.")
+        return False
+    try:
+        provision_local(config, tests_only=True)
+    except (MySQLdb.Error, ValueError) as exc:
+        if isinstance(exc, MySQLdb.Error):
+            code = exc.args[0]
+            print("ADVERTENCIA: No se concedieron permisos de pruebas (codigo " + str(code) + ").")
+            print(mysql_error_message(code))
+        else:
+            print("ADVERTENCIA: No se concedieron permisos de pruebas. Revise la cuenta efectiva y la configuracion local.")
+        print("La conexion principal funciona. VERIFICAR.bat puede fallar hasta resolver los permisos.")
+        if not yes("Continuar la instalacion sin aprovisionar permisos de pruebas"):
+            raise ValueError("Instalacion detenida por decision del usuario; configure los permisos y reintente.") from None
+        return False
+    print("Permisos de pruebas concedidos.")
+    return True
 
 
 def main():
@@ -126,9 +149,7 @@ def main():
         provision_local(config)
         connect(config).close()
         print("Conexion MySQL de aplicacion correcta.")
-    else:
-        if yes("Aprovisionar permisos de pruebas MySQL (requiere administrador local)"):
-            provision_local(config, tests_only=True)
+    optional_test_grants(config)
     if not FRONTEND_ENV.exists():
         write_new(FRONTEND_ENV, FRONTEND_ENV.with_name(".env.example").read_text(encoding="utf-8"))
     else:
