@@ -4,6 +4,7 @@ from pathlib import Path
 import os
 import secrets
 import sys
+from scripts.mysql_guard import inspect_connection, assert_application, test_schema, select_recovery_host, assert_test_schema_absent
 from scripts.local_policy import safe_identifier, render_env, write_new, grant_pattern, validate_local, validate_frontend, mysql_port, mysql_error_action, mysql_error_message
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -52,35 +53,35 @@ def connect(config, database=True):
         options["db"] = config["DB_NAME"]
     if config.get("DB_SSL_CA"):
         options["ssl"] = {"ca": config["DB_SSL_CA"]}
+        options["ssl_mode"] = "VERIFY_IDENTITY"
     return MySQLdb.connect(**options)
 
 
-def local_account(cursor, user):
-    """Consulta la cuenta exacta en la misma conexion administrativa."""
-    cursor.execute("SELECT account_locked FROM mysql.user WHERE User=%s AND Host='localhost'", (user,))
-    return cursor.fetchone()
+def local_accounts(cursor, user):
+    cursor.execute("SELECT Host, account_locked FROM mysql.user WHERE User=%s AND Host IN ('localhost','127.0.0.1')", (user,))
+    return dict(cursor.fetchall())
 
 
-def verify_application_account(config, user):
-    app = connect(config, database=False)
+def verify_application_account(config, user, *, server_uuid=None, database=False):
+    app = connect(config, database=database)
     try:
-        with app.cursor() as check:
-            check.execute("SELECT CURRENT_USER()")
-            if check.fetchone()[0] != user + "@localhost":
-                raise ValueError("La cuenta efectiva no es " + user + "@localhost. Revise las cuentas por host; no se concedieron permisos.")
+        return assert_application(inspect_connection(app), user, uuid=server_uuid,
+                                  database=config["DB_NAME"] if database else None)
     finally:
         app.close()
 
 
 def provision_local(config, tests_only=False):
-    """Crea o recupera una cuenta dedicada local sin borrar usuarios ni datos."""
+    """Aprovisionar solo la cuenta efectiva local, sin eliminar cuentas ni bases."""
     import MySQLdb
     validate_local(config)
     db = safe_identifier(config["DB_NAME"])
     user = safe_identifier(config["DB_USER"])
-    if len(db) > 43 or len(user) > 32:
-        raise ValueError("Base: maximo 43 caracteres; usuario MySQL: maximo 32 para aprovisionamiento automatico.")
-    print("Se aprovisionaran permisos para " + user + "@localhost sobre " + ("test_" if tests_only else "") + db + ".")
+    test_db = test_schema(db)
+    if len(user) > 32:
+        raise ValueError("Usuario MySQL: maximo 32 caracteres.")
+    schema = test_db if tests_only else db
+    print("Se aprovisionaran permisos dedicados sobre " + schema + ".")
     admin_name = input("Usuario administrador MySQL [root]: ").strip() or "root"
     admin_password = getpass("Contrasena administrativa MySQL (no se guarda): ")
     options = dict(host=config.get("DB_HOST") or "127.0.0.1",
@@ -92,60 +93,46 @@ def provision_local(config, tests_only=False):
     connection = MySQLdb.connect(**options)
     del admin_password, options
     try:
-        # CREATE USER y GRANT implican commit en MySQL; hacer explicito el modo.
         connection.autocommit(True)
+        admin = inspect_connection(connection)
+        print(f"Conexion administrativa: {admin.account} en {admin.hostname}:{admin.port} (UUID {admin.uuid})")
         with connection.cursor() as cur:
-            cur.execute("SELECT CURRENT_USER(), @@hostname, @@port")
-            admin, server, port = cur.fetchone()
-            print("Conexion administrativa: " + str(admin) + " en " + str(server) + ":" + str(port))
-            account = local_account(cur, user)
-            existed = account is not None
-            if not existed:
-                if tests_only:
-                    raise ValueError("No existe la cuenta exacta " + user + "@localhost en este servidor. Repare primero la cuenta de aplicacion.")
-                print("Creando cuenta dedicada " + user + "@localhost.")
-                cur.execute("CREATE USER %s@'localhost' IDENTIFIED BY %s", (user, config["DB_PASSWORD"]))
-                account = local_account(cur, user)
-                if account is None:
-                    raise ValueError("CREATE USER termino, pero la cuenta no aparece en mysql.user del mismo servidor. Revise el servidor; no se ejecutara GRANT.")
-                print("Cuenta creada y verificada en mysql.user.")
-            else:
-                print("La cuenta " + user + "@localhost ya existe.")
-            if account[0] == "Y":
-                raise ValueError("La cuenta de aplicacion esta bloqueada. Revise su estado en Workbench; SETUP no la desbloquea.")
+            accounts = local_accounts(cur, user)
             try:
-                verify_application_account(config, user)
+                identity = verify_application_account(config, user, server_uuid=admin.uuid)
             except MySQLdb.Error as exc:
-                if exc.args[0] != 1045 or tests_only or not existed:
-                    if exc.args[0] == 1045:
-                        raise ValueError("La cuenta existe, pero MySQL rechazo la autenticacion (1045). Revise su plugin, host y requisitos de autenticacion; no se ejecutara GRANT.") from None
+                if exc.args[0] != 1045:
                     raise
-                print("La cuenta existe, pero MySQL rechazo la clave o autenticacion de backend/.env (1045).")
-                print("Solo autorice el cambio si esta cuenta es exclusiva de Frio-Austral; otros clientes que la usen podrian perder acceso.")
-                if not yes("Restablecer SOLO la clave de " + user + "@localhost con la clave actual de backend/.env"):
-                    raise ValueError("Se conserva la cuenta. Corrija su clave en backend/.env o revise la autenticacion en Workbench.") from None
-                cur.execute("ALTER USER %s@'localhost' IDENTIFIED BY %s", (user, config["DB_PASSWORD"]))
-                try:
-                    verify_application_account(config, user)
-                except MySQLdb.Error as retry:
-                    if retry.args[0] == 1045:
-                        raise ValueError("La autenticacion sigue rechazada (1045) despues del cambio autorizado. Revise el plugin y las cuentas por host; no se ejecutara GRANT.") from None
-                    raise
-                print("Clave de la cuenta dedicada actualizada y autenticacion comprobada.")
+                if tests_only:
+                    raise ValueError("Autenticacion de aplicacion rechazada (1045); repare la cuenta principal antes de conceder permisos de pruebas.") from None
+                host = select_recovery_host(accounts)
+                if host not in accounts:
+                    print("Creando cuenta dedicada " + user + "@" + host + ".")
+                    cur.execute("CREATE USER %s@%s IDENTIFIED BY %s", (user, host, config["DB_PASSWORD"]))
+                else:
+                    print("La cuenta existe, pero MySQL rechazo su autenticacion (1045).")
+                    print("Solo autorice el cambio si la cuenta es exclusiva de Frio-Austral.")
+                    if not yes("Restablecer SOLO la clave de " + user + "@" + host + " con la clave actual de backend/.env"):
+                        raise ValueError("Se conserva la cuenta. Corrija su clave en backend/.env o revise la autenticacion.") from None
+                    cur.execute("ALTER USER %s@%s IDENTIFIED BY %s", (user, host, config["DB_PASSWORD"]))
+                if host not in local_accounts(cur, user):
+                    raise ValueError("La cuenta no aparece en mysql.user del mismo servidor; no se ejecutara GRANT.")
+                identity = verify_application_account(config, user, server_uuid=admin.uuid)
+                if identity.host != host:
+                    raise ValueError("La autenticacion selecciono otra cuenta local; no se ejecutara GRANT.")
+            if identity.host not in local_accounts(cur, user):
+                raise ValueError("La cuenta efectiva no aparece en mysql.user; no se ejecutara GRANT.")
             if not tests_only:
                 cur.execute("CREATE DATABASE IF NOT EXISTS " + chr(96) + db + chr(96)
                             + " CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci")
             cur.execute("SELECT @@GLOBAL.partial_revokes")
-            partial_revokes = bool(cur.fetchone()[0])
-            schema = "test_" + db if tests_only else db
-            pattern = grant_pattern(schema, partial_revokes)
+            pattern = grant_pattern(schema, bool(cur.fetchone()[0]))
             cur.execute("GRANT ALL PRIVILEGES ON " + chr(96) + pattern + chr(96)
-                        + ".* TO %s@'localhost'", (user,))
-            print("Permisos concedidos sobre " + schema + ".")
+                        + ".* TO %s@%s", (user, identity.host))
+            print("Permisos concedidos sobre " + schema + " a " + identity.account + ".")
+        verify_application_account(config, user, server_uuid=admin.uuid, database=True)
     finally:
         connection.close()
-    if not tests_only:
-        connect(config).close()
 
 
 def optional_test_grants(config):
@@ -180,8 +167,8 @@ def main():
     config = effective_backend_config()
     validate_local(config)
     try:
-        connect(config).close()
-        print("Conexion MySQL de aplicacion correcta.")
+        identity = verify_application_account(config, config["DB_USER"], database=True)
+        print(f"Conexion MySQL de aplicacion correcta: {identity.account} / {identity.database} / UUID {identity.uuid}.")
     except MySQLdb.Error as exc:
         code = exc.args[0]
         print("Conexion MySQL no disponible (codigo " + str(code) + ").")
@@ -193,12 +180,12 @@ def main():
         provision_local(config)
         connect(config).close()
         print("Conexion MySQL de aplicacion correcta.")
-    optional_test_grants(config)
     if not FRONTEND_ENV.exists():
         write_new(FRONTEND_ENV, FRONTEND_ENV.with_name(".env.example").read_text(encoding="utf-8"))
     else:
         print("frontend/.env existente: se conserva sin cambios.")
     check_frontend()
+    optional_test_grants(config)
     print("Configuracion local lista.")
 
 
@@ -236,9 +223,46 @@ def check_frontend():
         validate_frontend(config)
 
 
+def diagnostic(*, for_tests=False):
+    """Diagnostico de solo lectura; no imprime variables de entorno ni secretos."""
+    config = effective_backend_config()
+    validate_local(config)
+    schema = test_schema(config["DB_NAME"])
+    connection = connect(config)
+    try:
+        identity = assert_application(inspect_connection(connection), config["DB_USER"], database=config["DB_NAME"])
+        print(f"MySQL: {identity.version} | servidor {identity.hostname}:{identity.port} | UUID {identity.uuid}")
+        print(f"Cuenta efectiva: {identity.account} | base: {identity.database}")
+        print("Base de pruebas esperada: " + schema)
+        if for_tests:
+            assert_test_schema_absent(connection, schema)
+            print("No se detecto una base de pruebas preexistente. Django comprobara los permisos al crearla.")
+    finally:
+        connection.close()
+
+
+def run_cli():
+    args = sys.argv[1:]
+    if not args:
+        main()
+    elif args == ["--diagnostico"]:
+        diagnostic()
+    elif args == ["--verificar-pruebas"]:
+        diagnostic(for_tests=True)
+    elif args == ["--permisos-pruebas"]:
+        config = effective_backend_config()
+        validate_local(config)
+        verify_application_account(config, config["DB_USER"], database=True)
+        if not optional_test_grants(config):
+            return 1
+    else:
+        raise ValueError("Opciones: --diagnostico, --verificar-pruebas, --permisos-pruebas.")
+    return 0
+
+
 if __name__ == "__main__":
     try:
-        main()
+        sys.exit(run_cli())
     except (KeyboardInterrupt, EOFError):
         print("\nInstalacion cancelada.")
         sys.exit(1)

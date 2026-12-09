@@ -84,13 +84,15 @@ def validate_local(config):
         raise ValueError("Complete DJANGO_SECRET_KEY con al menos 50 caracteres en backend/.env.")
     if not all(config.get(key) for key in ("DB_NAME", "DB_USER", "DB_PASSWORD")):
         raise ValueError("Complete DB_NAME, DB_USER y DB_PASSWORD en backend/.env.")
-    if config["DB_USER"].lower() == "root":
-        raise ValueError("Use un usuario MySQL dedicado, no root.")
+    safe_identifier(config["DB_USER"])
+    safe_identifier(config["DB_NAME"])
+    if len(config["DB_USER"]) > 32 or len(config["DB_NAME"]) > 43 or config["DB_NAME"].lower().startswith("test_"):
+        raise ValueError("Use nombres dedicados: usuario de hasta 32 caracteres y base de hasta 43 sin prefijo test_.")
     origins = (config.get("CORS_ALLOWED_ORIGINS") or "").split(",")
     if "http://127.0.0.1:5173" not in {value.strip() for value in origins}:
         raise ValueError("Agregue http://127.0.0.1:5173 a CORS_ALLOWED_ORIGINS.")
     hosts = (config.get("DJANGO_ALLOWED_HOSTS") or "localhost,127.0.0.1").split(",")
-    if "127.0.0.1" not in {value.strip() for value in hosts} or "*" in hosts:
+    if "127.0.0.1" not in {value.strip() for value in hosts} or "*" in {value.strip() for value in hosts}:
         raise ValueError("Agregue 127.0.0.1 a DJANGO_ALLOWED_HOSTS sin comodines.")
 
 

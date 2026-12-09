@@ -1,9 +1,12 @@
 @echo off
 setlocal
 cd /d "%~dp0"
-if exist ".venv\Scripts\python.exe" (set "PY=.venv\Scripts\python.exe") else (set "PY=python")
+set "PY=.venv\Scripts\python.exe"
+if not exist "%PY%" (echo Ejecute SETUP.bat primero. & goto error)
 echo ==== VERIFICACION DE CODIGO Y MIGRACIONES ====
-"%PY%" manage.py check
+"%PY%" -m scripts.local_setup --verificar-pruebas
+if errorlevel 1 goto error
+"%PY%" manage.py check --database default
 if errorlevel 1 goto error
 "%PY%" manage.py makemigrations --check --dry-run
 if errorlevel 1 goto error
@@ -17,12 +20,12 @@ node --check backend\static\js\dashboard.js
 if errorlevel 1 goto error
 node --check backend\static\js\driver.js
 if errorlevel 1 goto error
-call npm --version
+call npm.cmd --version
 if errorlevel 1 goto error
 pushd frontend
-call npm test
+call npm.cmd test
 if errorlevel 1 (popd & goto error)
-call npm run build
+call npm.cmd run build
 if errorlevel 1 (popd & goto error)
 popd
 :finish
