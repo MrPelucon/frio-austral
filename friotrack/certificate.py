@@ -1,35 +1,53 @@
-"""Certificado DEMOSTRATIVO con gráfico térmico, registros completos y huella.
+"""Certificado demostrativo con gráfico térmico, registros y evidencia criptográfica.
 
-No es firma electrónica ni certificación de conformidad sanitaria.
+La firma Ed25519 opcional del manifiesto no es una firma electrónica avanzada ni
+una certificación de conformidad sanitaria.
 """
 from hashlib import sha256
 from os import PathLike
 from datetime import datetime
+import os
+from textwrap import wrap
 from .thermal_rules import average_temperature
+from .certificate_signing import canonical_manifest, load_private_key, sign_manifest
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4
 from reportlab.pdfgen.canvas import Canvas
 from reportlab.lib.units import cm
 
 
-def render_certificate(path, records, route_id):
+def render_certificate(path, records, route_id, signing_key=None):
     """Genera un PDF multipágina sobre la trazabilidad disponible en el prototipo.
 
     `records`: lista de diccionarios id, timestamp_utc, temperature_c.
     Se dibuja el gráfico con el total de lecturas: no se interpolan mediciones
     faltantes ni se afirma que el historial está completo.
     """
-    rows = sorted(records, key=lambda r: r['timestamp_utc'])
+    rows = sorted(records, key=lambda r: (r['timestamp_utc'], str(r['id'])))
     if not rows:
         raise ValueError('No existen lecturas para el certificado')
     for r in rows:
-        # Validación compartida: se verifica al calcular la media de la serie.
-        datetime.fromisoformat(str(r['timestamp_utc']).replace('Z', '+00:00'))
+        stamp = datetime.fromisoformat(str(r['timestamp_utc']).replace('Z', '+00:00'))
+        if stamp.tzinfo is None or stamp.utcoffset() is None:
+            raise ValueError('Cada lectura requiere una fecha con zona horaria.')
     average = average_temperature(r['temperature_c'] for r in rows)
-    raw = '\n'.join(f"{r['timestamp_utc']}|{r['temperature_c']}|{r['id']}" for r in rows)
-    data_hash = sha256(raw.encode('utf-8')).hexdigest()
+    manifest = canonical_manifest(rows, route_id)
+    data_hash = sha256(manifest).hexdigest()
+    if signing_key is None:
+        key_file = os.environ.get("FRIOTRACK_CERTIFICATE_SIGNING_KEY_FILE", "")
+        if key_file:
+            signing_key = load_private_key(key_file)
+    signature = sign_manifest(rows, route_id, signing_key) if signing_key is not None else None
     c = Canvas(str(path) if isinstance(path, (str, PathLike)) else path, pagesize=A4)
     W, H = A4
+    c.setTitle(f"Certificado demostrativo de ruta {route_id}")
+    c.setSubject(
+        f"SHA-256={data_hash}; "
+        + (
+            f"ED25519-PUBLIC={signature['public_key']}; ED25519-SIGNATURE={signature['signature']}"
+            if signature else "ED25519=UNSIGNED"
+        )
+    )
     margin = 1.7 * cm
     navy = colors.HexColor('#172b4d')
     muted = colors.HexColor('#556274')
@@ -47,7 +65,7 @@ def render_certificate(path, records, route_id):
         c.drawString(margin, H - 1.95*cm, 'Cadena de frio - registro termico de demostracion')
         c.setFillColor(muted)
         c.setFont('Helvetica', 8)
-        c.drawString(margin, 1.0*cm, 'Prototipo academico: sin firma digital ni validacion sanitaria.')
+        c.drawString(margin, 1.0*cm, 'No es firma electronica avanzada ni validacion sanitaria.')
         c.drawRightString(W - margin, 1.0*cm, f'Pagina {page_number}')
 
     def row_line(y, record, index):
@@ -72,14 +90,21 @@ def render_certificate(path, records, route_id):
     c.drawString(margin, H - 5.1*cm, f'Lecturas fuera de rango meta (-22 a -18 C): {out_of_range}')
     c.drawString(margin, H - 5.65*cm, f'Inicio: {str(rows[0]["timestamp_utc"])[:25]}')
     c.drawString(margin, H - 6.20*cm, f'Fin: {str(rows[-1]["timestamp_utc"])[:25]}')
+    c.drawString(margin, H - 6.55*cm, f'Promedio aritmetico de lecturas: {average:.2f} C')
     c.setFont('Helvetica-Bold', 8)
     c.drawString(margin, H - 6.80*cm, 'SHA-256 del historial completo:')
     c.setFont('Courier', 8.2)
     c.drawString(margin, H - 7.25*cm, data_hash)
+    c.setFillColor(muted)
+    c.setFont('Helvetica', 8)
+    if signature:
+        c.drawString(margin, H - 7.7*cm, f"Manifiesto firmado Ed25519; huella pública SHA-256: {signature['fingerprint']}")
+    else:
+        c.drawString(margin, H - 7.7*cm, "SIN FIRMA: configure FRIOTRACK_CERTIFICATE_SIGNING_KEY_FILE.")
 
     # Gráfico: eje X = orden de las lecturas registradas, no períodos interpolados.
     x0, x1 = margin + 1.6*cm, W - margin - .35*cm
-    y0, y1 = H - 14.5*cm, H - 8.35*cm
+    y0, y1 = H - 14.5*cm, H - 8.65*cm
     temps = [float(r['temperature_c']) for r in rows]
     tmin = min(-23.0, min(temps) - 1.5)
     tmax = max(-10.0, max(temps) + 1.5)
@@ -96,7 +121,7 @@ def render_certificate(path, records, route_id):
         c.drawRightString(x0 - .12*cm, y - 2, f'{target_temp:g}')
     c.setFillColor(navy)
     c.setFont('Helvetica-Bold', 10)
-    c.drawString(margin, H - 7.95*cm, 'Evolucion termica registrada (C)')
+    c.drawString(margin, H - 8.25*cm, 'Evolucion termica registrada (C)')
     c.setStrokeColor(navy)
     c.setLineWidth(1.6)
     if len(temps) == 1:
@@ -133,6 +158,32 @@ def render_certificate(path, records, route_id):
             y = H - 4.05*cm
         row_line(y, record, i)
         y -= .55*cm
+    if signature:
+        c.showPage()
+        header(page + 1)
+        c.setFillColor(navy)
+        c.setFont('Helvetica-Bold', 13)
+        c.drawString(margin, H - 3.35*cm, 'Manifiesto de verificación criptográfica')
+        c.setFont('Helvetica', 9)
+        c.setFillColor(muted)
+        c.drawString(margin, H - 4.0*cm, 'Algoritmo: Ed25519; firma sobre el manifiesto canónico de lecturas.')
+        c.drawString(margin, H - 4.5*cm, f'Ruta: {str(route_id)[:54]}')
+        c.drawString(margin, H - 5.0*cm, f'SHA-256: {data_hash}')
+        c.drawString(margin, H - 5.5*cm, f'Huella SHA-256 de clave pública: {signature["fingerprint"]}')
+        c.setFont('Helvetica-Bold', 9)
+        c.setFillColor(navy)
+        c.drawString(margin, H - 6.2*cm, 'Clave pública (base64url)')
+        c.setFont('Courier', 8)
+        c.drawString(margin, H - 6.65*cm, signature['public_key'])
+        c.setFont('Helvetica-Bold', 9)
+        c.drawString(margin, H - 7.2*cm, 'Firma (base64url)')
+        c.setFont('Courier', 8)
+        for index, line in enumerate(wrap(signature['signature'], 72)):
+            c.drawString(margin, H - (7.65 + index * .42)*cm, line)
+        c.setFont('Helvetica', 8)
+        c.setFillColor(muted)
+        c.drawString(margin, H - 9.0*cm, 'Verifique la firma contra la clave pública y el conjunto original de lecturas.')
+        c.drawString(margin, H - 9.45*cm, 'La firma de este prototipo no acredita una firma electrónica avanzada.')
     c.showPage()
     c.save()
     return data_hash

@@ -5,6 +5,7 @@ django-cors-headers==4.9.0
 mysqlclient==2.2.8
 python-dotenv==1.2.4
 cryptography>=42,<48
+redis>=5,<7
 reportlab>=4,<5
 pytest>=8,<10
 tzdata>=2025.2,<2028

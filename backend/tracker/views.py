@@ -21,6 +21,7 @@ from .models import (AssistanceRequest, AuditEvent, Delivery, Route, Temperature
                      ThermalAlert, Truck)
 from .security import authenticate_device, is_manager, is_driver, require_driver, require_manager
 from .services import get_driver_route, ingest_precalculated_alert, ingest_reading, validate_evidence
+from .rate_limit import consume_device_request
 from .thermal import evaluate_route, notify_alert, current_route_state
 from accounts.permissions import allowed, can_view_route, can_operate_route
 
@@ -250,11 +251,15 @@ def health(request):
     return JsonResponse({"status": "ok", "system": "friotrack", "mode": "demo"})
 
 
-def _api_json(request):
+def _api_json(request, scope, limit):
     if request.method != "POST": return None, HttpResponseNotAllowed(["POST"])
     user = authenticate_device(request)
     if user is None:
         return None, JsonResponse({"error": "Token inválido o expirado"}, status=401)
+    if not consume_device_request(scope, user.pk, limit):
+        response = JsonResponse({"error": "Límite de solicitudes excedido"}, status=429)
+        response["Retry-After"] = str(60)
+        return None, response
     try:
         length = int(request.META.get("CONTENT_LENGTH") or 0)
         if length < 0 or length > 16384:
@@ -274,7 +279,7 @@ def _api_json(request):
 
 @csrf_exempt  # Solo API Bearer, nunca auth por cookies; csrf funciona en formularios de sesión.
 def ingest_api(request):
-    ctx, error = _api_json(request)
+    ctx, error = _api_json(request, "readings", 120)
     if error is not None: return error
     try: answer = ingest_reading(*ctx)
     except PermissionDenied: return JsonResponse({"error": "Ruta no autorizada"}, status=403)
@@ -284,7 +289,7 @@ def ingest_api(request):
 
 @csrf_exempt
 def alert_api(request):
-    ctx, error = _api_json(request)
+    ctx, error = _api_json(request, "alerts", 30)
     if error is not None: return error
     try: answer = ingest_precalculated_alert(*ctx)
     except PermissionDenied: return JsonResponse({"error": "Ruta no autorizada"}, status=403)

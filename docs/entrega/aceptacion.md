@@ -1,6 +1,6 @@
 # Protocolo de entrega y aceptación
 ## Preparar entorno de evaluación
-1. Descargar rama feature/07-documentacion o ZIP sin .env, .venv, node_modules, datos locales, secretos ni evidencias personales. Confirmar acceso docente al repositorio privado. Conservar lockfile si npm install lo generó; revisar y versionar si está limpio.
+1. Preparar la versión entregable o ZIP sin .env, .venv, node_modules, datos locales, claves privadas ni evidencias personales. Confirmar acceso docente al repositorio privado. `frontend/package-lock.json` está versionado y debe conservarse.
 2. Python 3.12 recomendado, Node 22.12+ o 24 LTS, MySQL 8.4. Crear BD y usuario dedicado; generar SECRET_KEY de mínimo 50 caracteres. Configurar ejemplos sin sobrescribir archivos existentes. Instalar dependencias.
 3. `python manage.py migrate`, `python manage.py seed_roles` SOLO instalación nueva. `python manage.py seed_demo --password "CONTRASENA_DEMO_ELEGIDA"`, `python manage.py seed_monitoring --demo` SOLO entorno de datos ficticios nuevo. seed_demo modifica contraseñas y rutas existentes. Cuentas gerencia y hernan usan la contraseña elegida; los demás conductores demo nuevos tienen contraseña inutilizable.
 4. Crear cuenta normal administrador mediante shell con get_user_model().objects.create_user(username="administrador", password=getpass("Contraseña: ")); después `python manage.py grant_access_admin --username administrador --confirm`. No se concede staff ni superuser. Para cuentas existentes, no repetir altas; `python manage.py changepassword USUARIO` si es necesario.
@@ -21,7 +21,7 @@
 No se afirma ejecución de estos pasos en navegador. 
 ## Evidencias
 - Capturas propias de login, dashboard, CRUD, simulación, resolución, roles y filtros sin revelar contraseñas ni tokens.
-- Resultados de `python manage.py test tracker api monitoring incidents accounts --verbosity 2`, `python -m pytest -q tests`, `npm test`, `npm run build` con fecha/commit y código de salida.
-- El usuario compartió salida de Vite 8.3.8 (92 módulos, dist/index.html y CSS/JS); el mensaje NativeCommandError se relaciona probablemente con stderr informativo de npm; falta confirmar exit code 0. En PowerShell usar `cmd /c "npm run build 2>&1" | Tee-Object -FilePath ../evidencias_qa/build.txt`, luego `$LASTEXITCODE`.
+- Resultados de `VERIFICAR.bat` en `docs/qa/resultados.md`: 136 pruebas Django, 73 pytest, 34 pruebas frontend y build de Vite exitoso, con salida 0. La ejecución fue SQLite aislada; falta repetir en MySQL 8.4.
+- La ejecución local de `VERIFICAR.bat` produjo salida 0: Vite 8.3.8 transformó 100 módulos y generó el build. La evidencia completa y sus límites están en `docs/qa/resultados.md`.
 - `python manage.py export_mysql_schema --output sql/03_mysql_migrations.sql` (nuevo comando, ejecución MySQL pendiente); no copiar datos reales. Alternativa por migración: `python manage.py sqlmigrate tracker 0005`, repetir según showmigrations.
-- Informe técnico PDF, diagramas, matriz y contribución individual. Entrega no implica despliegue Cloud real.
+- [Informe técnico PDF y fuente editable TI3043](informe_tecnico_TI3043.pdf). Completar la contribución individual y añadir capturas propias si forman parte de la entrega docente. Entrega no implica despliegue Cloud real.

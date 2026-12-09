@@ -15,7 +15,7 @@ Después:
 if not -100 <= value <= 80 or not math.isfinite(value):
     raise ValueError("Temperatura fuera de rango plausible")
 ```
-El rango se valida antes de convertir a float. TemperatureField aplica el mismo validador al JSON REST para no convertir True a 1.0. Prueba test_huge_integer_rejected_without_overflow; Django test_large_temperature_returns_400 y test_web_rejects_boolean_temperature pendientes de ejecución. ISO/IEC 25000 (familia SQuaRE): fiabilidad y corrección funcional. ISO/IEC 27001: desarrollo seguro y gestión del riesgo de indisponibilidad.
+El rango se valida antes de convertir a float. TemperatureField aplica el mismo validador al JSON REST para no convertir True a 1.0. Las pruebas `test_huge_integer_rejected_without_overflow`, `test_large_temperature_returns_400` y `test_web_rejects_boolean_temperature` pasaron dentro de las suites ejecutadas; ver `docs/qa/resultados.md`. ISO/IEC 25000 (familia SQuaRE): fiabilidad y corrección funcional. ISO/IEC 27001: desarrollo seguro y gestión del riesgo de indisponibilidad.
 
 ## H02 — Redirección HTTP con credenciales (alta, confidencialidad)
 Archivo friotrack/http_bridge.py. urllib.request.urlopen empleaba el manejador de redirecciones predeterminado. Un origen mal configurado podía provocar una segunda solicitud con cabeceras sensibles o a un destino no previsto. Se bloquea toda redirección, incluso dentro del mismo origen, y se limita la URL a un origen sin credenciales, path, query o fragmento.
@@ -69,14 +69,26 @@ ISO/IEC 25000: corrección funcional y fiabilidad. ISO/IEC 27001: integridad, ge
 ## H05–H08 — Cambios adicionales
 | ID | Hallazgo | Corrección | Estado de verificación |
 |---|---|---|---|
-| H05 | Ingesta de cuerpo antes de autenticar y JSON no objeto | Token primero, límite 16 KiB, respuesta 413, objeto JSON obligatorio | Prueba Django pendiente |
+| H05 | Ingesta de cuerpo antes de autenticar y JSON no objeto | Token primero, límite 16 KiB, respuesta 413, objeto JSON obligatorio | Regresiones Django incluidas en la suite ejecutada |
 | H06 | Asignaciones del catálogo podían incluir camiones de rutas históricas de otro conductor | Filtrado por ruta propia activa del día; las lecturas históricas conservan su alcance por ruta | Revisión estática; aceptación pendiente |
 | H07 | Dashboard combinaba estado de ruta activa con última lectura de cualquier ruta | Selección de ruta activa y lectura de esa ruta; carga de conductores en lote | Revisión estática; aceptación pendiente |
-| H08 | Sintaxis de credenciales no compartida; certificado sin promedio explícito | Validador reutilizado y media aritmética de muestras válidas | Unitarias de laboratorio; integración pendiente |
+| H08 | Sintaxis de credenciales no compartida; certificado sin promedio explícito | Validador reutilizado y media aritmética de muestras válidas | Pruebas unitarias pasaron; integración de proveedor real no aplica/no verificada |
 
 ## Riesgos residuales
 - El motor aún recorre las series de una ruta; no hay benchmark de volumen productivo. Con 35 camiones cada 5 minutos: 420 lecturas/h, 10.080/día, 3.679.200/año (supuesto un sensor/camión). Evaluar carga y procesamiento incremental.
 - La comprobación de datos tardíos no revisa automáticamente incidencias ya cerradas; la selección de sensores activos usa la configuración actual y no reconstruye una cronología completa de estados de sensores. Se requiere reconciliación auditada.
-- El cifrado AES-GCM protege GPS local y las credenciales se hashean; no equivale a cifrar toda la BD ni a E2E desde BLE físico. MFA, WAF, TLS del despliegue y gestión profesional de secretos/llaves no se verificaron.
+- El cifrado AES-GCM protege GPS local y el secreto TOTP almacenado; no equivale a cifrar toda la BD ni a E2E desde BLE físico. MFA se implementó y sus pruebas automatizadas pasaron, pero no se verificó un autenticador externo ni MFA obligatorio en producción. WAF, TLS del despliegue y gestión profesional de secretos/llaves tampoco se verificaron.
 - SMTP de demo no acredita entrega real. No se implementa Webpay productivo ni firma digital legal de certificados. La huella SHA-256 de los datos no equivale a firma.
 - ISO/IEC 27001 e ISO/IEC 25000 se usan como marcos de referencia, no como certificación de cumplimiento.
+
+## Actualizacion de controles y pruebas — 9 de diciembre de 2026
+
+Se añadieron controles de segundo factor TOTP, limitacion por usuario para ingesta de dispositivos y firma Ed25519 opcional del manifiesto del certificado. La suite Django completa (136 pruebas), pytest (73 pruebas) y frontend (34 pruebas), ademas de la compilacion Vite, pasaron en una ejecucion de `VERIFICAR.bat` con SQLite temporal; el detalle y las limitaciones estan en `docs/qa/resultados.md`.
+
+| Control actualizado | Estado observado | Brecha que permanece |
+|---|---|---|
+| MFA TOTP | Se cifra el secreto con AES-GCM; se rechazan codigos reutilizados. El perfil productivo exige MFA para roles críticos y una clave independiente. | No hay codigos de recuperacion y el portal legado no comparte el flujo TOTP; ejecutar pruebas de enrolamiento/recuperación en staging. |
+| Limites de ingesta | Limites de 120 lecturas/minuto y 30 alertas/minuto por usuario/tipo; exceso devuelve 429. En producción se configura Redis TLS compartido y el incremento es atómico. | WAF, observabilidad, pruebas de carga y operación del servicio Redis requieren despliegue y validación externos. |
+| Integridad del certificado | Manifiesto JSON canonico, SHA-256 y firma/verificacion Ed25519 opcional; las pruebas cubren firma y alteracion. | La clave privada debe custodiarse externamente. No es PAdES ni firma electronica avanzada y no demuestra conformidad sanitaria. |
+
+Los controles reducen riesgos del prototipo y no equivalen a una certificacion, despliegue productivo ni aprobacion formal de la pauta.

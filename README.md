@@ -54,10 +54,10 @@ El mapa Leaflet usa teselas de terceros; las coordenadas son demostrativas.
 
     cd frontend
     if (-not (Test-Path .env)) { Copy-Item .env.example .env }
-    npm install
+    npm ci
     npm run dev
 
-Abrir http://127.0.0.1:5173/ e iniciar sesión con una cuenta existente. Los datos provienen de la API y MySQL. No introducir secretos en variables VITE_. Para compilar: npm run build. Si se generó package-lock.json, revisar y versionar el lockfile para instalación reproducible con npm ci.
+Abrir http://127.0.0.1:5173/ e iniciar sesión con una cuenta existente. Los datos provienen de la API y MySQL. No introducir secretos en variables VITE_. Para compilar: npm run build. `frontend/package-lock.json` está versionado para instalaciones reproducibles con npm ci.
 
 ## Cliente offline y compatibilidad
 
@@ -77,7 +77,11 @@ El token se emite mediante issue_device_token, cuya ayuda indica los argumentos.
     python manage.py test tracker api
     python -m pytest -q tests
 
-La base de datos de pruebas es independiente de los datos de operación. DRF utiliza JSON y JWT por defecto con permisos autenticados; /api/v1/health/ es pública. El portal original conserva sesiones/CSRF y token de dispositivo, ahora con comprobaciones de permisos de negocio. En producción configurar DJANGO_DEBUG=0, HTTPS real, hosts y orígenes explícitos, secretos, TLS MySQL y SMTP; no se declara desplegado TLS 1.3 del servidor. Los diagramas UML de fase 7 distinguen la topología local MySQL de la propuesta distribuida Cloud. Consultar docs/ai/01_configuracion.md.
+La base de datos de pruebas es independiente de los datos de operación. DRF utiliza JSON y JWT por defecto con permisos autenticados; /api/v1/health/ es pública. MFA TOTP cifra el secreto almacenado y rechaza la reutilización del código. En debug es configurable; con `DJANGO_DEBUG=0` la aplicación exige MFA para roles sensibles, clave MFA separada, Redis TLS compartido, CA TLS de MySQL, orígenes HTTPS explícitos y SMTP autenticado. El limitador usa caché local solo en debug; controles WAF/gateway siguen siendo parte de infraestructura Cloud. Los certificados pueden incluir un manifiesto Ed25519 verificable cuando se configura su clave privada; no es PAdES ni firma electrónica avanzada. El portal original conserva sesiones/CSRF y token de dispositivo, ahora con comprobaciones de permisos de negocio. La validación productiva de TLS del balanceador, hardware BLE, red privada y WAF requiere infraestructura real; no se declara desplegada. Consultar `docs/architecture/cloud.md`, `docs/architecture/controles_fisicos_productivos.md`, `docs/ai/01_configuracion.md` y `docs/qa/resultados.md`.
+
+### Preflight de producción
+
+Antes de arrancar con `DJANGO_DEBUG=0`, definir secretos fuera del repositorio y configurar `MFA_REQUIRED_ROLES=administrador,gerente,encargado_operaciones`, `MFA_ENCRYPTION_KEY` independiente, `REDIS_URL=rediss://usuario:credencial@host:6379/0`, `DB_SSL_CA` existente, dominio real en `DJANGO_ALLOWED_HOSTS`, CORS/CSRF con orígenes HTTPS, `DJANGO_EMAIL_BACKEND=django.core.mail.backends.smtp.EmailBackend`, credenciales SMTP con TLS y direcciones reales. El proceso de Django rechaza el arranque si falta alguno de esos controles. Si se termina TLS en un balanceador, habilitar `DJANGO_TRUST_PROXY=1` solo con tráfico al backend restringido al balanceador, que debe sobrescribir `X-Forwarded-Proto`. Ejecutar `python manage.py check --deploy` en staging antes del despliegue. Esta validación no aprovisiona WAF, VPC, IAM, MDM, BLE, copias ni observabilidad: seguir el diseño y checklist de `docs/architecture/cloud.md` y `docs/architecture/controles_fisicos_productivos.md`.
 
 ## Fase 2 — Modelos y ORM
 
@@ -117,7 +121,7 @@ En desarrollo usar el mismo host para ambos servicios: http://127.0.0.1:5173 y h
 
 GET /api/v1/routes/ y GET /api/v1/routes/{id}/ comprueban permisos y propiedad. Administración de roles y usuarios: GET/POST /api/auth/roles/ y /api/auth/users/; GET/PATCH con id; GET /api/auth/permissions/. La interfaz React se encuentra en frontend/.
 
-Ejecutar periódicamente python manage.py flushexpiredtokens para limpiar el blacklist de Simple JWT. La limpieza de sesiones y el rate limiting distribuido se planifican para despliegue; el limitador actual es DRF con caché local.
+Ejecutar periódicamente `python manage.py flushexpiredtokens` para limpiar el blacklist de Simple JWT. En debug el rate limit usa caché local; en producción el backend exige Redis TLS compartido. La política de limpieza de sesiones y el WAF siguen pendientes de operación Cloud.
 
 ## Fase 4 — API REST y reglas térmicas
 
@@ -151,7 +155,7 @@ Terminal 2:
 
     cd frontend
     if (-not (Test-Path .env)) { Copy-Item .env.example .env }
-    npm install
+    npm ci
     npm test
     npm run build
     npm run dev
@@ -173,18 +177,18 @@ No hay nuevas migraciones ni dependencias obligatorias. Conservar backend/.env, 
     python manage.py test tracker api monitoring incidents accounts --verbosity 2
     python -m pytest -q tests
     cd frontend
-    npm install
+    npm ci
     npm test
     npm run build
 
-VERIFICAR.bat verifica backend, cliente offline y frontend; requiere Node y dependencias npm instaladas. Consultar docs/qa/plan_pruebas.md (seis casos de la pauta), docs/qa/hallazgos.md (código antes/después y riesgos), docs/qa/resultados.md (evidencia real y pendientes) y docs/ai/06_qa_seguridad.md. La prueba de pagos es solo un contrato simulado, no un servicio integrado a la aplicación del Anexo B.
+VERIFICAR.bat verifica backend, cliente offline y frontend; requiere Node y dependencias npm instaladas. Consultar docs/qa/plan_pruebas.md (seis casos de la pauta), docs/qa/hallazgos.md (código antes/después y riesgos), docs/qa/resultados.md (136 Django, 73 pytest, 34 frontend y build aprobados con SQLite temporal) y docs/ai/06_qa_seguridad.md. La prueba de pagos es solo un contrato simulado, no un servicio integrado a la aplicación del Anexo B.
 
 ## Fase 7 — Documentación y entrega
 Consultar [índice de entrega](docs/entrega/indice.md), [trazabilidad](docs/entrega/trazabilidad.md), [aceptación](docs/entrega/aceptacion.md), [contribuciones](docs/entrega/contribuciones.md), [UML](uml/README.md) y [DDL](sql/README.md).
-La rama usa Anexo B como escenario adoptado, no como asignación docente confirmada. No requiere nuevas migraciones ni dependencias de ejecución. El comando export_mysql_schema permite obtener SQL de referencia de migraciones MySQL; generar con BD de pruebas, sin datos. El informe PDF se entrega separadamente. Los diseños Cloud, MFA, WAF y Webpay son propuestas; no se presentan como desplegados. No hay nota garantizada. Conservar la evidencia real y completar contribuciones y portada con datos institucionales.
+La rama usa Anexo B como escenario adoptado, no como asignación docente confirmada. El comando `export_mysql_schema` permite obtener SQL de referencia de migraciones MySQL; generar con BD de pruebas, sin datos. El informe técnico está en `docs/entrega/informe_tecnico_TI3043.pdf` y su fuente Markdown es regenerable con `python scripts/render_ti3043_report.py`. MFA TOTP, limitación Redis en perfil productivo y firma Ed25519 de manifiestos están implementadas en código/configuración; Cloud distribuido, WAF, sensores BLE físicos y firma electrónica legal requieren infraestructura, hardware o servicios externos y siguen sin desplegarse. No hay nota garantizada. Completar contribuciones y mantener en el informe la evidencia real de las pruebas.
 
 ## Fase 8 — Instalación reproducible
-Rama feature/08-instalacion. Nuevos SETUP.bat, INICIAR.bat actualizado, scripts/local_setup.py, local_policy.py, local_start.py y comando bootstrap_local. No hay nuevas migraciones ni dependencias de ejecución. Las 21 pruebas puras de configuración se ejecutaron en laboratorio con hashes Git verificados; las siete pruebas Django nuevas y el arranque Windows/MySQL completo están pendientes de comprobar. Ver docs/ai/08_instalacion.md.
+Rama feature/08-instalacion. Nuevos SETUP.bat, INICIAR.bat actualizado, scripts/local_setup.py, local_policy.py, local_start.py y comando bootstrap_local. Redis es dependencia de ejecución únicamente para el perfil productivo; el modo debug conserva caché local. Las 21 pruebas puras de configuración se ejecutaron en laboratorio con hashes Git verificados; las siete pruebas Django nuevas y el arranque Windows/MySQL completo están pendientes de comprobar según `docs/ai/08_instalacion.md`.
 
 ### Simulación autónoma de flota (Fase 8)
 Para iniciar Django, React y el simulador en consolas separadas: ` .\\INICIAR.bat --simular `. Si los servidores ya están abiertos, ejecutar ` .\\SIMULAR.bat `. Solo datos ficticios, DEBUG=1 y correo de consola. Ctrl+C detiene el worker sin eliminar lecturas. Ver [manual de simulación](docs/entrega/simulacion_en_vivo.md).

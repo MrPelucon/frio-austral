@@ -1,59 +1,79 @@
 @startuml
-title Frío-Austral Track — arquitectura objetivo (no desplegada)
+title Frío-Austral Track — arquitectura objetivo AWS (no desplegada)
 skinparam componentStyle uml2
 skinparam shadowing false
 node "Camión refrigerado" {
-  node "Sensor térmico" as BLE <<device>>
+  node "Sensor térmico enrolado\nLE Secure Connections + sello" as BLE <<device>>
 }
 node "Teléfono Android/iOS" {
   artifact "App móvil propuesta" as App
-  component "Adaptador BLE" as Adapter
-  database "SQLite / SQLCipher\ncola pendiente" as Local
+  component "Adaptador BLE\nserial enrolado; MITM" as Adapter
+  database "SQLite local\nGPS AES-GCM; cola UUID + secuencia" as Local
 }
-node "Proveedor Cloud — dos zonas" {
-  node "Borde" {
-    component "WAF / API Gateway\nBalanceador, MFA/IdP" as Edge
+cloud "AWS — región y dos zonas (objetivo)" {
+  node "Borde público" {
+    component "Route 53" as DNS
+    component "CloudFront + AWS WAF\nS3 privado / OAC (React)" as WebEdge
+    component "API Gateway REST + WAF\nthrottle por ruta" as Edge
   }
-  node "Zona A — PaaS" {
-    component "Replica ingesta A\nServicio de ingesta IoT" as IngestA
+  node "VPC privada — zona A" {
+    component "VPC Link + NLB interno" as NLB
+    component "ECS Fargate\nAPI Django A" as IngestA
+    component "ECS Fargate\nworker térmico A" as WorkerA
   }
-  node "Zona B — PaaS" {
-    component "Replica ingesta B\nServicio de ingesta IoT" as IngestB
+  node "VPC privada — zona B" {
+    component "ECS Fargate\nAPI Django B" as IngestB
+    component "ECS Fargate\nworker de alertas B" as Alerts
+    component "ECS Fargate\nworker PDF B" as PDF
   }
-  node "PaaS de aplicaciones\nconsumidores escalables" {
-    component "Procesamiento térmico" as Thermal
-    component "Alertas/notificaciones" as Alerts
-    component "Servicio de certificados PDF" as PDF
-    component "Servidor web React" as Web
+  node "Servicios gestionados privados" {
+    queue "SQS ingesta" as IngestQueue
+    queue "SQS alertas prioritaria" as AlertQueue
+    queue "SQS generación PDF" as PDFQueue
+    queue "SQS DLQ\nreproceso auditado" as DLQ
+    database "RDS PostgreSQL\nMulti-AZ + réplica lectura" as DB
+    component "ElastiCache Redis TLS\nrate limit compartido" as Redis
+    storage "S3 cifrado KMS\nPDF versionados" as Objects
+    component "Secrets Manager + KMS" as Secrets
+    component "CloudWatch + CloudTrail\nGuardDuty + AWS Config" as Monitor
   }
-  queue "Bus de eventos duradero\nreintentos" as Bus
-  queue "Dead-letter queue (DLQ)\nrevisión y reproceso auditado" as DLQ
-  database "PostgreSQL HA\nBD central (referencia pauta)" as DB
-  storage "Object Storage\nPDF versionados" as Objects
+  cloud "Amazon SES SMTP/TLS" as SMTP
 }
 node "Navegador gerencial" as Browser
-cloud "SMTP SaaS" as SMTP
 cloud "Webpay/Transbank\nservicio externo propuesto" as Pay
-BLE -- Adapter : Bluetooth LE
-Adapter -- App : lectura local
-App -- Local : SQL parametrizado
-App --> Edge : HTTPS REST JSON / TLS 1.3
-Browser --> Web : HTTPS
+BLE -- Adapter : Bluetooth LE seguro\nserial y calibración
+Adapter -- App : lectura verificada
+App -- Local : cola cifrada; no guardar secretos
+DNS --> WebEdge : DNS
+Browser --> WebEdge : HTTPS
 Browser --> Edge : HTTPS REST / JWT
-Edge --> IngestA : HTTPS REST / mTLS
-Edge --> IngestB : HTTPS REST / mTLS
+App --> Edge : HTTPS REST JSON / TLS 1.3
+Edge --> NLB : VPC Link / TLS
+NLB --> IngestA : TLS
+NLB --> IngestB : TLS
 IngestA --> DB : SQL/TLS
 IngestB --> DB : SQL/TLS
-IngestA --> Bus : AMQP/TLS (outbox)
-IngestB --> Bus : AMQP/TLS (outbox)
-Bus --> DLQ : reintentos agotados
-Bus --> Thermal : AMQP/TLS
-Thermal --> DB : SQL/TLS
-Thermal --> Bus : evento crítico
-Bus --> Alerts : AMQP/TLS
+IngestA --> IngestQueue : SQS/TLS (outbox)
+IngestB --> IngestQueue : SQS/TLS (outbox)
+IngestA --> Redis : INCR atómico/TLS
+IngestB --> Redis : INCR atómico/TLS
+IngestA --> PDFQueue : solicitud autorizada
+IngestB --> PDFQueue : solicitud autorizada
+IngestQueue --> WorkerA : SQS/TLS
+WorkerA --> DB : SQL/TLS
+WorkerA --> AlertQueue : evento crítico
+WorkerA --> DLQ : reintentos agotados
+AlertQueue --> Alerts : SQS/TLS
 Alerts --> SMTP : SMTP/TLS
-Bus --> PDF : trabajo asíncrono
+Alerts --> DLQ : reintentos agotados
+IngestQueue --> DLQ : reintentos agotados
+PDFQueue --> PDF : SQS/TLS
+PDF --> DLQ : reintentos agotados
 PDF --> DB : SQL/TLS
 PDF --> Objects : HTTPS
+IngestA --> Secrets : IAM temporal
+IngestB --> Secrets : IAM temporal
+PDF --> Secrets : IAM temporal
+IngestA --> Monitor : logs/métricas sin secretos
 Edge --> Pay : HTTPS API / callback verificado
 @enduml

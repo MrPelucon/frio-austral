@@ -6,11 +6,13 @@ from django.core.cache import cache
 from django.test import override_settings
 from django.urls import reverse
 from django.utils import timezone
+from django.conf import settings
 from rest_framework.test import APITestCase, APIClient
 from rest_framework_simplejwt.tokens import AccessToken
 from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken
 from tracker.models import Truck, Route
-from .models import AccessSession
+from .mfa import encrypt_totp_secret, new_totp_secret, totp_code
+from .models import AccessSession, MFADevice
 from .roles import seed_roles, permission_catalog
 
 PASSWORD = "Prueba-NoReal-93!x"
@@ -63,6 +65,45 @@ class AuthenticationTests(APITestCase):
                                    format="json", HTTP_X_CSRFTOKEN=self.csrf())
         self.assertEqual(response.status_code, 401)
         self.assertNotIn(COOKIE, response.cookies)
+
+    def test_mfa_is_required_and_totp_cannot_be_replayed(self):
+        secret = new_totp_secret()
+        MFADevice.objects.create(
+            user=self.driver,
+            encrypted_secret=encrypt_totp_secret(secret, settings.MFA_ENCRYPTION_KEY),
+            enabled_at=timezone.now(),
+        )
+        payload = {"username": self.driver.username, "password": PASSWORD}
+        csrf = self.csrf()
+        challenge = self.client.post(
+            reverse("auth:auth_login"), payload, format="json", HTTP_X_CSRFTOKEN=csrf,
+        )
+        self.assertEqual(challenge.status_code, 401)
+        self.assertTrue(challenge.json()["mfa_required"])
+
+        payload["totp_code"] = totp_code(secret)
+        accepted = self.client.post(
+            reverse("auth:auth_login"), payload, format="json", HTTP_X_CSRFTOKEN=csrf,
+        )
+        self.assertEqual(accepted.status_code, 200, accepted.content)
+
+        replay = self.client.post(
+            reverse("auth:auth_login"), payload, format="json",
+            HTTP_X_CSRFTOKEN=accepted.json()["csrfToken"],
+        )
+        self.assertEqual(replay.status_code, 401)
+        self.assertTrue(replay.json()["mfa_required"])
+
+    @override_settings(MFA_REQUIRED_ROLES=["encargado_operaciones"])
+    def test_configured_role_cannot_login_before_mfa_enrollment(self):
+        response = self.client.post(
+            reverse("auth:auth_login"),
+            {"username": self.manager.username, "password": PASSWORD},
+            format="json",
+            HTTP_X_CSRFTOKEN=self.csrf(),
+        )
+        self.assertEqual(response.status_code, 401)
+        self.assertTrue(response.json()["mfa_setup_required"])
 
     def test_login_requires_csrf(self):
         response = self.client.post(reverse("auth:auth_login"), {"username": self.driver.username, "password": PASSWORD}, format="json")

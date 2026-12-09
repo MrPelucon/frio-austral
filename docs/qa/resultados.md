@@ -1,35 +1,44 @@
-# Resultados de QA — Fase 6
+# Resultados de QA
 
-Fecha: 8 de diciembre de 2026. Entorno de edición: Python con pytest, cryptography y reportlab; Django/DRF/mysqlclient ausentes. No se dispone del servidor MySQL del usuario.
+Fecha de ejecucion: 9 de diciembre de 2026. Ejecucion local aislada con SQLite temporal, datos ficticios, Node.js 24.18.0 y npm 12.0.1. No se conecto a MySQL ni a servicios externos. La base temporal y sus variables de entorno se eliminaron al finalizar.
 
 ## Evidencia ejecutada
-```text
-$ python -m pytest -q tests/test_qa_phase6.py
-.............                                                            [100%]
-13 passed in 0.11s
-```
 
-Se ejecutó la suite de laboratorio con copias locales cuyos hashes Git coinciden con los ocho archivos del commit c56cd663025a4b279df2a1aa24d66e3e6dd7a834:
+`VERIFICAR.bat` termino con codigo de salida 0 e incluyo:
 
-| Archivo | Blob Git |
+| Comprobacion | Resultado |
 |---|---|
-| friotrack/security.py | 9cf56a7b0a41918252ea0a1c2cdd364bc95417c6 |
-| friotrack/transport_security.py | ae8cf302bf610be515822a6b8a0868570ac2c0d6 |
-| friotrack/http_bridge.py | 9aa22ef151e155d9eedae3588c0abacfad9df5b6 |
-| friotrack/sync.py | 7074c31cbeb8c501f8bd703d86c99685f3d33c9c |
-| friotrack/storage.py | 88d2d464bc70bfd2135419246bc9e2e6e262a582 |
-| friotrack/thermal_rules.py | 39585e7cd144d07698be63b3ee71c0cbafda3e9c |
-| qa/payment_contract.py | 858dcead11a3624791b966f65bbe6a865236663a |
-| tests/test_qa_phase6.py | 37c7b37ed176af313daa6ad75ed41b562f7cdfea |
+| `python manage.py check` | Correcto; sin problemas del sistema |
+| `python manage.py makemigrations --check --dry-run` | Correcto; no se detectaron cambios de migracion |
+| `python manage.py test tracker api monitoring incidents accounts` | 136 pruebas aprobadas en 153.739 s |
+| `python -m pytest -q tests` | 73 aprobadas en 1.18 s |
+| `npm test` en `frontend/` | 34 aprobadas; 0 fallidas |
+| `npm run build` en `frontend/` | Correcto con Vite 8.3.8; 100 modulos transformados |
+| `node --check` para los dos scripts heredados | Correcto |
 
-| Suite | Estado |
+El primer intento de `VERIFICAR.bat` se detuvo porque Vite no estaba instalado. Se instalo desde `frontend/package.json`; la segunda ejecucion completa termino sin fallos. El archivo `frontend/package-lock.json` queda versionado para instalaciones reproducibles con `npm ci`.
+
+## Alcance y limitaciones
+
+- Django se probo con SQLite temporal porque este entorno no tenia una instancia MySQL de pruebas disponible. Esto verifica los casos de la suite local, pero no sustituye la comprobacion con MySQL 8.4 exigida para la instalacion objetivo.
+- Las pruebas ejercitan MFA, rate limiting, firma de manifiestos, autenticacion, permisos, almacenamiento offline y reglas termicas. No prueban el enrolamiento con un autenticador externo ni la custodia productiva de claves.
+- El build de Vite confirma la compilacion del frontend; no equivale a una prueba visual o de aceptacion en navegador.
+- No se probaron sensores BLE fisicos, TLS de despliegue, Webpay, SMTP real, WAF, alta disponibilidad, rendimiento bajo carga ni restauracion desde backup.
+- No se ejecutaron `SETUP.bat` ni comandos de aprovisionamiento MySQL. No se subieron cambios a GitHub.
+
+La suite anterior de laboratorio Python (13 pruebas de QA fase 6) se conserva como evidencia historica separada; no se presenta como sustituto de la ejecucion actual de suites.
+
+## Validación de perfil productivo y controles — 9 de diciembre de 2026
+
+Después de añadir la arquitectura AWS de referencia y las guardas de configuración productiva:
+
+| Comprobación | Resultado |
 |---|---|
-| Laboratorio Python | 13/13 aprobadas |
-| QA-U01, QA-U02, QA-I02 | Aprobadas; I02 contrato simulado |
-| QA-I01, QA-S01, QA-S02 y otras 3 regresiones Django | Pendientes de ejecución |
-| Django/MySQL, suite acumulada | Pendiente |
-| Cliente offline, suite acumulada | Pendiente |
-| React, compilación y navegador | Pendiente |
-| Pagos reales, TLS servidor, MFA, WAF, rendimiento | No verificado / fuera del laboratorio |
+| `python -m compileall -q backend\core` | Correcto |
+| `python manage.py check` con `DJANGO_DEBUG=1`, SQLite en memoria | Sin problemas |
+| `python manage.py test accounts.tests tracker.test_rate_limit --verbosity 1` con SQLite temporal | 25 pruebas aprobadas; la BD de test se creó y destruyó automáticamente |
+| Perfil productivo completo con valores ficticios mediante `django.setup()` | Settings cargados y backend Redis reconocido; no se conectó a MySQL ni Redis |
+| Configuración productiva sin `REDIS_URL` válido | Inicio rechazado con `ImproperlyConfigured`, como se esperaba |
+| `git diff --check` | Sin errores de whitespace |
 
-No se sustituye la evidencia de ejecución por resultados esperados. Guardar la salida real de los comandos en un archivo local de evidencia sin tokens, contraseñas ni secretos.
+No se ejecutó `SETUP.bat`, no se conectó a servicios MySQL/Redis/Cloud, no se aprovisionó AWS y no se probó BLE físico. La matriz de perfil productivo usa valores ficticios y confirma validación de configuración, no disponibilidad, TLS real, rendimiento ni despliegue. El diagrama PlantUML se actualizó como fuente, pero no se renderizó en este entorno.

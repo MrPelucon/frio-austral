@@ -43,6 +43,6 @@ No se asignan puntos ni se afirma nota máxima sin evaluación docente.
 ## Ingeniería de Software TI3043 (5 actividades, 20 puntos cada una)
 1. Arquitectura Cloud: docs/architecture/cloud.md, dimensionamiento, costos relativos y SLO propuestos.
 2. Despliegue UML: uml/despliegue.puml y despliegue_actual.puml; roles técnicos y Scrumban.
-3. Prototipo seguro: friotrack/storage.py, sync.py, thermal_rules.py, tracker/thermal.py, accounts; controles OWASP A01/A02/A03:2021.
-4. Ética y Ley 21.459: docs/architecture/cumplimiento_legal.md; numeración oficial y brechas MFA, E2E, WAF, firma.
-5. QA: docs/qa/plan_pruebas.md, hallazgos.md, resultados.md; seis casos diseñados, tres de la matriz ejecutados (pago simulado), otros requieren Django/MySQL. 
+3. Prototipo seguro: friotrack/storage.py, sync.py, thermal_rules.py, tracker/thermal.py, accounts; TOTP, Redis compartido exigido en perfil productivo, TLS DB exigido por configuración, proteccion anti-replay y firma opcional Ed25519 del manifiesto. La propuesta BLE y controles de terreno están en docs/architecture/controles_fisicos_productivos.md. No se ha conectado hardware físico.
+4. Ética y Ley 21.459: docs/architecture/cumplimiento_legal.md; se corrige la numeración legal y se distinguen guardas de configuración aplicadas de WAF, infraestructura privada, hardware/calibración y custodia operacional todavía no desplegados.
+5. QA: docs/qa/plan_pruebas.md, hallazgos.md, resultados.md; `VERIFICAR.bat` completo aprobado con 136 Django, 73 pytest, 34 frontend y build exitoso en SQLite temporal. MySQL 8.4, navegador, BLE real y servicios productivos siguen sin validar.
