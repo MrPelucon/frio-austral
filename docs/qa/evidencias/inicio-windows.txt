@@ -1,0 +1,34 @@
+Frío-Austral Track | Verificación del lanzador de Windows | 9 de diciembre de 2026
+
+Prueba desde una extracción independiente del proyecto. Perfil de datos ficticios aislado.
+Motor MySQL Community Server 8.4.13. Navegador Microsoft Edge 158.0.4370.61.
+
+Inicio mediante INICIAR.bat
+  Primera ejecución con perfil vacío: 81,8 s en el equipo de prueba.
+  Se instalaron las dependencias, se inicializó la instancia MySQL y se cargaron los datos.
+  El proceso llegó a la pantalla de acceso sin solicitar datos de MySQL ni contraseñas.
+  La consola presentó tres credenciales distintas. La prueba las leyó en memoria.
+  Edge autenticó a administrador (administrador), gerencia (gerente) y hernan (conductor).
+  Cada usuario recibió una respuesta HTTP 200 a su acceso y una sesión independiente en la web.
+  Se cerró la demo con Enter. Se comprobó el cierre de los puertos 5173 y 8000.
+
+Segundo inicio en el mismo perfil
+  Arranque en 5,3 s en el equipo de prueba. Las contraseñas coincidieron con las del primer inicio.
+  Se repitieron los tres accesos en Edge y el cierre con Enter. Se completaron seis accesos en total.
+
+INICIAR.bat --verificar
+  Django check: correcto. Modelos y migraciones: sin diferencias.
+  Django con MySQL: 143 pruebas aprobadas. pytest: 77 aprobadas. React: 34 aprobadas.
+  Total: 254. Compilación Vite: 100 módulos.
+  Informe y certificado térmico: dos firmas embebidas válidas y dos copias exactas verificadas.
+  Manifiesto Ed25519: RUTA-QA, seis lecturas.
+
+Otras opciones del lanzador
+  --django showmigrations accounts: migraciones inicial y MFA aplicadas.
+  --offline --help: el cliente de campo respondió desde el entorno del lanzador.
+  --existente: probada con configuración previa de ensayo. Los tres usuarios entraron en Edge
+  con sus credenciales anteriores. Ninguna de esas contraseñas se mostró en la consola.
+  --simular: primer ciclo con 35 vehículos, 30 lecturas, 5 desconectados simulados y cero errores.
+
+El recorrido de Edge usó --sin-navegador para que el ensayo controlara las pestañas.
+Los tiempos corresponden a este equipo. El ZIP se distribuye sin las claves de esta prueba.

@@ -1,0 +1,14 @@
+
+> frio-austral-track@0.5.0 build
+> vite build
+
+vite v8.3.8 building client environment for production...
+transforming...
+✓ 100 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.40 kB │ gzip:   0.27 kB
+dist/assets/index-CZBehJJW.css   35.77 kB │ gzip:  11.37 kB
+dist/assets/index-Cxc_UK53.js   496.71 kB │ gzip: 153.69 kB
+
+✓ built in 428ms

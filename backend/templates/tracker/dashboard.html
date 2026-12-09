@@ -1,0 +1,69 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Dashboard de gerencia · Frío-Austral Track{% endblock %}
+{% block head %}
+<link rel="stylesheet" href="{% static 'vendor/leaflet/leaflet.css' %}">
+{% endblock %}
+{% block sectionname %}DASHBOARD DE CONTROL LOGÍSTICO Y CADENA DE FRÍO{% endblock %}
+{% block content %}
+<div class="dashboard-shell">
+  <section class="kpi-grid" aria-label="Resumen de flota">
+    <article class="kpi"><span>FLOTA TOTAL REFRIGERADA</span><strong id="kpi-total">{{ summary.total }}</strong><small>camiones registrados</small></article>
+    <article class="kpi"><span>ESTADO: EN BODEGA</span><strong id="kpi-bodega">{{ summary.bodega }}</strong><small>Cargando (-20 °C meta)</small></article>
+    <article class="kpi kpi-blue"><span>ESTADO: EN RUTA (TRÁNSITO)</span><strong id="kpi-ruta">{{ summary.ruta }}</strong><small>Monitoreo IoT cada 5 min (diseño)</small></article>
+    <article class="kpi kpi-green"><span>ENTREGADO CONFORME</span><strong id="kpi-entregado">{{ summary.entregado }}</strong><small>Certificados demo disponibles</small></article>
+    <article class="kpi kpi-red"><span>RECHAZADOS / ALERTAS</span><strong><b id="kpi-rechazado">{{ summary.rechazado }}</b> <i>|</i> <b id="kpi-alertas">{{ summary.alertas }}</b></strong><small>Rechazos / alertas registradas</small></article>
+  </section>
+  <div class="dashboard-grid">
+    <section class="panel map-panel">
+      <div class="panel-head"><h1>MAPA DE FLOTA · LOS LAGOS – CARRETERA AUSTRAL – MAGALLANES</h1><span class="live-label">RUTAS DEMOSTRATIVAS</span></div>
+      <div id="fleet-map" class="fleet-map" role="region" aria-label="Mapa geográfico interactivo de posiciones demostrativas de la flota"></div>
+      {{ fleet|json_script:"fleet-data" }}
+      <div class="map-filters" aria-label="Filtrar camiones por estado">
+        <strong>Filtrar mapa:</strong>
+        <button type="button" class="filter active" data-filter="ALL">Todos ({{ summary.total }})</button>
+        <button type="button" class="filter" data-filter="BODEGA">En bodega ({{ summary.bodega }})</button>
+        <button type="button" class="filter" data-filter="RUTA">En ruta ({{ summary.ruta }})</button>
+        <button type="button" class="filter" data-filter="ENTREGADO">Entregados ({{ summary.entregado }})</button>
+        <button type="button" class="filter" data-filter="RECHAZADO">Rechazados ({{ summary.rechazado }})</button>
+      </div>
+      <div class="truck-legend"><span><i class="dot green"></i>Entregado</span><span><i class="dot blue"></i>En ruta</span><span><i class="dot gray"></i>En bodega</span><span><i class="dot red"></i>Riesgo / rechazo</span></div>
+    </section>
+    <aside class="side-panels">
+      <section class="panel alerts-panel">
+        <div class="panel-head alert-head"><h2>CONSOLIDADO DE ALERTAS CRÍTICAS (&gt; -15 °C)</h2></div>
+        <div class="panel-inner">
+          {% for alert in alerts %}
+            <div class="alert-card {% if alert.kind == 'RUPTURA_CADENA' %}severity-high{% else %}severity-medium{% endif %}">
+              <strong>● {{ alert.get_kind_display }} — {{ alert.route.truck.code }}</strong>
+              <small>Ruta: {{ alert.route.code }} · Inicio: {{ alert.started_at|date:"d/m/Y H:i" }}</small>
+              <small>Detectado: {{ alert.detected_at|date:"d/m/Y H:i" }} · {% if alert.notified_at %}Email registrado{% else %}Notificación no registrada{% endif %}</small>
+              <form action="{% url 'request_assistance' alert.route.pk %}" method="post">{% csrf_token %}<button type="submit" class="action-btn red">Solicitar camión de auxilio (demo)</button></form>
+            </div>
+          {% empty %}<p class="empty-text">No hay alertas térmicas registradas.</p>{% endfor %}
+          <div class="info-card">Umbral de precaución: temperatura &gt; -15 °C. Una alerta crítica requiere más de 15 minutos consecutivos y muestras suficientes.</div>
+        </div>
+      </section>
+      <section class="panel dispatch-panel">
+        <div class="panel-head"><h2>ESTADO DE DESPACHOS Y TRAZABILIDAD</h2></div>
+        <div class="panel-inner dispatch-stack">
+          {% for delivery in deliveries %}
+          <article class="dispatch-card {% if delivery.state == 'ENTREGADO' %}success{% elif delivery.state == 'RECHAZADO' %}rejected{% else %}progress{% endif %}">
+            <strong>Despacho #{{ delivery.pk }} — {{ delivery.client }}</strong>
+            <span>Estado: {{ delivery.get_state_display }} | Ruta: {{ delivery.route.code }}</span>
+            {% if delivery.note %}<small>Observación: {{ delivery.note }}</small>{% endif %}
+            {% if delivery.evidence %}<a href="{% url 'private_evidence' delivery.pk %}">Ver evidencia protegida</a>{% endif %}
+            {% if delivery.state == 'ENTREGADO' %}<a href="{% url 'certificate_pdf' delivery.route.pk %}">Descargar PDF de demostración</a>{% endif %}
+          </article>
+          {% empty %}<p class="empty-text">Todavía no existen despachos.</p>{% endfor %}
+        </div>
+      </section>
+    </aside>
+  </div>
+  <div class="dashboard-note">Datos precargados con <code>seed_demo</code>. Actualización visual cada 20 segundos; no implica sensores Bluetooth, posicionamiento en vivo ni conexión a pasarela Webpay.</div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{% static 'vendor/leaflet/leaflet.js' %}"></script>
+<script src="{% static 'js/dashboard.js' %}"></script>
+{% endblock %}

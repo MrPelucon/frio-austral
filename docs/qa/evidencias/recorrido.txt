@@ -1,0 +1,11 @@
+MySQL 8.4.13
+MySQL: alta inicial de MFA confirmada. El secreto se almacena cifrado.
+TLS 1.3: la solicitud 31 de avisos también recibió 429; el aviso confirmado sigue siendo único.
+TLS 1.3: HTTP 429, Retry-After 60 s. Un aviso y una lectura confirmados; cuatro lecturas pendientes en SQLite.
+SQLite: 5 lecturas y 1 aviso en cola. TLS 1.3: confirmados 5 UUID de lectura y 1 de aviso. Reintento sin duplicados. Correo de prueba recibido en memoria.
+Microsoft Edge 158.0.4370.61: desafío MFA, portal y descarga de PDF aprobados.
+Edge: acceso con dos roles, atención, acción, recuperación y resolución confirmadas.
+QA H08: promedio del PDF descargado -15.00 C; coincide con las seis lecturas de MySQL.
+Firma PDF embebida: cobertura del documento completo y rechazo de una copia modificada.
+PDF descargado desde Edge. Manifiesto de seis lecturas validado contra la clave pública del emisor. Una copia con temperatura modificada fue rechazada.
+MySQL: 6 lecturas, una alerta y una incidencia resuelta con acción y fecha de recuperación.

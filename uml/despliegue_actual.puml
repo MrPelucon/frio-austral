@@ -1,0 +1,31 @@
+@startuml
+title Despliegue local implementado — Anexo B
+skinparam shadowing false
+node "Equipo de desarrollo / Windows" {
+  node "Proceso Vite :5173" {
+    artifact "React / Axios / Leaflet" as React
+  }
+  node "Proceso Django :8000" {
+    artifact "API DRF / JWT" as API
+    component "fleet / monitoring / incidents / accounts / tracker" as Business
+    artifact "Portal Django heredado" as Portal
+  }
+  database "MySQL 8.4\nfrio_austral" as DB
+  node "CLI offline Python" {
+    component "Capturas simuladas / SyncManager" as CLI
+    database "SQLite local\nGPS AES-GCM" as SQL
+  }
+  node "Navegador" as Browser
+}
+cloud "Teselas OpenStreetMap" as Tiles
+component "SMTP consola demo" as Mail
+Browser --> React : HTTP local
+React --> API : HTTP REST JSON / Bearer + CSRF
+API --> Business : Python
+Portal --> Business : Python / sesión Django
+Business --> DB : ORM / MySQL
+CLI --> SQL : SQL parametrizado
+CLI --> API : HTTP loopback explícito / token dispositivo
+Business --> Mail : send_mail
+Browser --> Tiles : HTTPS (mapa base)
+@enduml

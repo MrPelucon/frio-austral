@@ -1,0 +1,31 @@
+# Secretos y datos locales
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.p12
+*.sqlite
+*.sqlite3
+*.db
+datos_locales/
+private_uploads/
+media/
+staticfiles/
+
+# Python y Node
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+*.egg-info/
+node_modules/
+dist/
+coverage/
+*.log
+
+# Archivos locales de entrega
+*.docx
+*.pdf
+*.zip

@@ -1,0 +1,37 @@
+@startuml
+title Frío-Austral Track · despliegue propuesto en AWS
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 16
+skinparam nodesep 22
+skinparam ranksep 25
+skinparam nodeBackgroundColor #EDF4F5
+skinparam databaseBackgroundColor #EEF3FA
+skinparam queueBackgroundColor #FFF3DC
+skinparam ArrowColor #486572
+node "Camión y teléfono" as Campo {
+  artifact "Sensor BLE → app → SQLite" as Telemetria
+}
+node "AWS · entrada regional" as Entrada {
+  component "API Gateway + WAF" as Api
+}
+node "VPC privada · dos zonas" as VPC {
+  component "Balanceador interno → tareas ECS Fargate" as Web
+  database "RDS PostgreSQL Multi-AZ" as DB
+  component "ElastiCache Redis" as Cache
+}
+queue "SQS · eventos y PDF" as Bus
+queue "SQS · cola de fallidos" as DLQ
+node "Tareas ECS · consumidores" as Workers
+storage "S3 / KMS · certificados" as PDF
+cloud "Amazon SES · avisos" as Mail
+Telemetria -right-> Api : HTTPS
+Api --> Web : VPC Link
+Web --> DB : SQL/TLS
+Web -right-> Cache : cuota
+DB --> Bus : publicador outbox
+Bus -right-> DLQ : reintentos agotados
+Bus --> Workers
+Workers --> PDF
+Workers -right-> Mail
+@enduml

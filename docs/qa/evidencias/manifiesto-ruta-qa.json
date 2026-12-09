@@ -1,0 +1,41 @@
+{
+  "manifiesto": {
+    "readings": [
+      {
+        "id": "d6a47625-07af-43a1-82f0-e31d1cc11274",
+        "temperature_c": -14.0,
+        "timestamp_utc": "2026-12-09T15:07:30+00:00"
+      },
+      {
+        "id": "af4bda3a-447a-433b-840c-9918ca477d57",
+        "temperature_c": -14.0,
+        "timestamp_utc": "2026-12-09T15:12:30+00:00"
+      },
+      {
+        "id": "469b7e42-6f67-4e46-8c4b-8172dee04065",
+        "temperature_c": -14.0,
+        "timestamp_utc": "2026-12-09T15:17:30+00:00"
+      },
+      {
+        "id": "48d0260a-0f3a-4238-8f27-b5b35bf1a8a6",
+        "temperature_c": -14.0,
+        "timestamp_utc": "2026-12-09T15:22:30+00:00"
+      },
+      {
+        "id": "1cef0e1f-64ca-410d-9646-0241b92f8560",
+        "temperature_c": -14.0,
+        "timestamp_utc": "2026-12-09T15:27:30+00:00"
+      },
+      {
+        "id": "d2712617-66d5-4bed-8114-26d1a8df52aa",
+        "temperature_c": -20.0,
+        "timestamp_utc": "2026-12-09T15:33:37.238000+00:00"
+      }
+    ],
+    "route_id": "RUTA-QA"
+  },
+  "firma_ed25519": "TT9PryjB5StuRuVZxhUU-g8NEOgNU-kJydzc7ERh3OKPzA7iAtWuYBvaIijtOhzwCKjYDNsXeo_vpB3Vy07rDA==",
+  "clave_publica": "L-lJ68eGrvzjLq6hj9N18pxntqlGIlpxSkMzQDPfhnc=",
+  "huella_clave_sha256": "f03794f344c743be977a89f56ffeefed5ea82b89f025dce72c0b82f02fcf57bb",
+  "sha256_manifiesto": "61008953d720f37b284def2ce82aff060d67f4244e47d0b60f91b68b5369b3ad"
+}

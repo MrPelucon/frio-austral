@@ -1,0 +1,135 @@
+@startuml
+title Clases de dominio implementadas
+skinparam classAttributeIconSize 0
+hide empty methods
+abstract class AuditedModel {
+ created_at: datetime
+ updated_at: datetime
+}
+abstract class AppendOnlyModel {
+ +save()
+ +delete(): error
+}
+class User <<Django auth>>
+class Group <<Django auth>>
+class Permission <<Django auth>>
+class AccessSession {
+ id: UUID
+ refresh_jti: string
+ expires_at: datetime
+ revoked_at: datetime?
+}
+class Branch {
+ code: string
+ name: string
+ city: string
+ is_active: bool
+}
+class Truck {
+ code: string
+ plate: string
+ state: string
+ city: string
+ is_active: bool
+ latitude: float?
+ longitude: float?
+}
+class Route {
+ code: string
+ name: string
+ date: date
+ is_active: bool
+ started_at: datetime?
+ ended_at: datetime?
+}
+class Sensor {
+ code: string
+ status: string
+ description: string
+}
+class SensorAssignment {
+ started_at: datetime
+ ended_at: datetime?
+ active_slot: int?
+ +clean()
+ +save()
+}
+class TemperatureReading {
+ id: UUID
+ source: string
+ recorded_at: datetime
+ received_at: datetime
+ temperature_c: float
+ gps_encrypted: text
+ +clean()
+}
+class ThermalAlert {
+ id: UUID
+ kind: string
+ started_at: datetime
+ detected_at: datetime
+ recovered_at: datetime?
+ notified_at: datetime?
+}
+class Incident {
+ status: string
+ severity: string
+ started_at: datetime
+ recovered_at: datetime?
+ resolved_at: datetime?
+ active_slot: int?
+ +clean()
+ +save()
+}
+class CorrectiveAction {
+ kind: string
+ description: text
+ created_at: datetime
+}
+class Delivery
+class DeviceToken
+class AssistanceRequest
+class AuditEvent
+AuditedModel <|-- Branch
+AuditedModel <|-- Truck
+AuditedModel <|-- Route
+AuditedModel <|-- Sensor
+AuditedModel <|-- SensorAssignment
+AuditedModel <|-- ThermalAlert
+AuditedModel <|-- Incident
+AuditedModel <|-- Delivery
+AppendOnlyModel <|-- TemperatureReading
+AppendOnlyModel <|-- CorrectiveAction
+User "*" -- "*" Group
+Group "*" -- "*" Permission
+User "1" -- "0..*" AccessSession
+User "1" -- "0..*" DeviceToken
+Branch "0..1" -- "0..*" Truck
+Truck "1" -- "0..*" Route
+User "1" -- "0..*" Route : driver
+Sensor "1" -- "0..*" SensorAssignment
+Truck "1" -- "0..*" SensorAssignment
+SensorAssignment "0..1" -- "0..*" TemperatureReading
+Route "1" -- "0..*" TemperatureReading
+Truck "1" -- "0..*" TemperatureReading
+User "1" -- "0..*" TemperatureReading : driver
+Route "1" -- "0..*" ThermalAlert
+SensorAssignment "0..1" -- "0..*" ThermalAlert
+Route "1" -- "0..*" Incident
+Incident "0..1" -- "0..*" ThermalAlert
+Incident "1" -- "0..*" CorrectiveAction
+User "1" -- "0..*" CorrectiveAction : actor
+User "0..1" -- "0..*" Incident : resolved_by
+Route "1" -- "0..*" Delivery
+Route "1" -- "0..*" AssistanceRequest
+User "1" -- "0..*" AssistanceRequest
+User "0..1" -- "0..*" AuditEvent
+note right of SensorAssignment
+ UNIQUE(sensor, active_slot)
+ intervalos no superpuestos
+end note
+note right of Incident
+ UNIQUE(route, active_slot)
+ una incidencia abierta por ruta
+end note
+@enduml

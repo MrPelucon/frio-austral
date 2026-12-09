@@ -1,0 +1,29 @@
+@startuml
+title Autenticación y renovación JWT
+actor Usuario
+participant React
+participant "API auth" as Auth
+database "MySQL / AccessSession" as DB
+participant "API negocio" as API
+Usuario -> React : usuario y contraseña
+React -> Auth : GET csrf/
+Auth --> React : csrfToken + cookie
+React -> Auth : POST login/ + CSRF
+Auth -> DB : autenticar / crear sesión
+Auth --> React : access + perfil + refresh HttpOnly
+React -> API : Bearer access
+API -> DB : sesión vigente + permisos
+alt access vigente
+ API --> React : JSON
+else 401 access expirado
+ API --> React : 401
+ React -> Auth : POST refresh/ + cookie + CSRF
+ Auth -> DB : bloquear sesión / blacklist / rotar
+ Auth --> React : nuevo access (mismo SID)
+ React -> API : reintentar una vez
+ API --> React : JSON o rechazo
+end
+React -> Auth : POST logout/ + CSRF
+Auth -> DB : revocar sesión
+Auth --> React : 204 / borrar cookie
+@enduml

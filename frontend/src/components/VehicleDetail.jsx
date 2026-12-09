@@ -1,0 +1,44 @@
+import React from 'react';
+import {Status,tempText,dateText,Table} from './ui.jsx';
+
+const field=(label,value)=><div className="vehicle-field" key={label}><dt>{label}</dt><dd>{value??'—'}</dd></div>;
+
+export default function VehicleDetail({vehicle,snapshot}){
+  const r=snapshot.route_detail;
+  return <div className="vehicle-detail" aria-label={'Ficha de '+vehicle.code}>
+    <div className="vehicle-detail-summary">
+      <div><span className="eyebrow">Vehículo seleccionado</span><h3>{vehicle.code} <small>· {vehicle.plate}</small></h3><p>{vehicle.branch??'Sin sede'} · {vehicle.city??'Sin ciudad registrada'}</p></div>
+    </div>
+    <div className="vehicle-status-row">
+      <Status value={vehicle.is_active?'ACTIVO':'INACTIVO'}/>
+      <span className="status gray">{vehicle.state_label||vehicle.state}</span>
+      <span className={'status '+(vehicle.monitoring_ok?'green':'gray')}>{vehicle.monitoring_ok?'Con monitoreo':'Sin monitoreo'}</span>
+    </div>
+    {snapshot.monitoring_detail&&<p className="monitoring-info">{snapshot.monitoring_detail}</p>}
+    <dl className="vehicle-facts">
+      {field('Conductor',r?.driver_name??'Sin conductor asignado')}
+      {field('Ruta',r?r.code+' · '+r.name:'Sin ruta activa')}
+      {field('Fecha de ruta',r?.date)}
+      {field('Inicio de ruta',dateText(r?.started_at))}
+      {field('Última medición',dateText(snapshot.recorded_at))}
+      {field('Consulta de ficha',dateText(snapshot.checked_at))}
+    </dl>
+    <dl className="vehicle-counts">
+      {field('Alertas activas',snapshot.active_alerts)}
+      {field('Incidencias abiertas',snapshot.open_incidents)}
+      {field('Incidencias resueltas',snapshot.resolved_incidents)}
+    </dl>
+  </div>;
+}
+
+export function VehicleSensors({snapshot,onManage}){
+  return <section className="panel monitor-sensors">
+    <div className="panel-heading"><h2>Sensores del vehículo ({snapshot.sensors.length})</h2><small>Última consulta: {dateText(snapshot.checked_at)}</small>{onManage&&<button className="secondary small" onClick={onManage}>Gestionar sensores</button>}</div>
+    <Table rows={snapshot.sensors} empty="No hay sensores asignados." columns={[
+      {label:'Sensor',key:'code'},{label:'Estado',render:s=><Status value={s.status}/>},
+      {label:'Monitoreo',render:s=><span className={'status '+(s.monitoring_ok?'green':'gray')}>{s.monitoring_ok?'Con lecturas':'Sin datos vigentes'}</span>},
+      {label:'Temperatura',render:s=>tempText(s.temperature_c)},{label:'Última muestra',render:s=>dateText(s.recorded_at)},{label:'Origen',key:'source'}
+    ]}/>
+    <p className="muted">Sin monitoreo indica sensor inactivo, muestra ausente o antigüedad superior a 10 minutos. SIMULADA identifica las capturas ficticias.</p>
+  </section>;
+}
