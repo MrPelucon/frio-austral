@@ -249,3 +249,37 @@ class DashboardShortcutTests(APITestCase):
         self.assertIsNone(response.data["vehicle"]["longitude"])
         self.assertEqual(response.data["route_detail"]["driver"],self.driver.username)
         self.assertEqual(response.data["active_alerts"],0)
+
+    def test_monitored_and_unmonitored_partition_active_fleet(self):
+        self.record()
+        d = self.client.get(reverse("api_dashboard")).data
+        self.assertEqual(d["vehicles_monitored"],1)
+        self.assertEqual(d["vehicles_total"],d["vehicles_monitored"]+d["vehicles_unmonitored"])
+        response = self.client.get(reverse("truck-list"),{"monitoring":"current"})
+        self.assertEqual(response.status_code,200)
+        self.assertEqual([row["id"] for row in response.data["results"]],[self.truck.pk])
+
+    def test_preventive_notice_is_not_a_critical_alert(self):
+        self.record(0,-14)
+        notices = self.client.get(reverse("api_notifications")).data["items"]
+        warning = [row for row in notices if row["kind"]=="AVISO_PREVENTIVO"]
+        self.assertEqual(len(warning),1)
+        self.assertEqual(warning[0]["severity"],"warning")
+        self.assertTrue(self.client.get(reverse("truck-thermal",args=[self.truck.pk])).data["preventive_warning"])
+        self.assertEqual(self.client.get(reverse("api_dashboard")).data["active_alerts"],0)
+        self.assertFalse(Incident.objects.exists())
+        self.client.force_authenticate(self.other)
+        self.assertFalse(any(row["kind"]=="AVISO_PREVENTIVO" for row in self.client.get(reverse("api_notifications")).data["items"]))
+
+    def test_stale_hot_sample_is_not_a_preventive_warning(self):
+        self.record(11,-14)
+        self.assertFalse(any(row["kind"]=="AVISO_PREVENTIVO" for row in self.client.get(reverse("api_notifications")).data["items"]))
+        self.assertFalse(self.client.get(reverse("truck-thermal",args=[self.truck.pk])).data["preventive_warning"])
+        self.assertEqual(self.client.get(reverse("api_dashboard")).data["vehicles_monitored"],0)
+
+    def test_confirmed_critical_replaces_preventive_notice(self):
+        for minute in (20,15,10,5,0):
+            self.record(minute,-14)
+        notices = self.client.get(reverse("api_notifications")).data["items"]
+        self.assertFalse(any(row["kind"]=="AVISO_PREVENTIVO" for row in notices))
+        self.assertEqual(sum(row["severity"]=="critical" for row in notices),1)

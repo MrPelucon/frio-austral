@@ -74,6 +74,7 @@ class BootstrapLocalTests(TestCase):
         self.assertEqual(Truck.objects.count(),35)
         self.assertEqual(SensorAssignment.objects.count(),35)
         self.assertEqual(TemperatureReading.objects.filter(source="SIMULADA").count(),35)
+        self.assertFalse(TemperatureReading.objects.filter(assignment__isnull=True).exists())
         for username in ("gerencia","hernan"):
             self.assertTrue(get_user_model().objects.get(username=username).check_password(DEMO_PASSWORD))
 

@@ -87,7 +87,8 @@ def evaluate_route(route):
     streams.pop(None, None)  # LEGACY permanece en historial, no genera alertas nuevas.
     emitted = []
     required = active_assignments(route) or set(streams)
-    for events, recovered in route_episodes(streams, required_streams=required):
+    episodes = route_episodes(streams, required_streams=required)
+    for events, recovered in episodes:
         severity = Incident.Severity.LOSS if any(kind == "RUPTURA_CADENA" for kind, *_ in events) else Incident.Severity.CRITICAL
         incident = open_incident(route_id=route.pk, started_at=min(event[1] for event in events), severity=severity)
         for kind, start, detected, assignment_id in events:
@@ -111,6 +112,13 @@ def evaluate_route(route):
                 alert.save(update_fields=["recovered_at"])
         # Si otra serie se recuperó pero este episodio no tiene nuevo nivel, se
         # cierra por la recuperación global comprobada, sin editar fechas de detección.
+    active = Incident.objects.filter(route=route, active_slot=1).first()
+    if active:
+        recovered = recovery_timestamp(route, active.started_at)
+        if recovered is not None:
+            for alert in ThermalAlert.objects.filter(incident=active, recovered_at__isnull=True, detected_at__lt=recovered):
+                alert.recovered_at = recovered
+                alert.save(update_fields=["recovered_at"])
     return current_route_state(route), emitted
 
 

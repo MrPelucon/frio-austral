@@ -12,6 +12,8 @@ from django.urls import reverse
 from django.utils import timezone
 from .models import Truck, Route, Delivery, TemperatureReading, ThermalAlert
 from .security import mint_device_token
+from monitoring.models import Sensor
+from monitoring.services import assign_sensor
 
 
 class IntegrationTests(TestCase):
@@ -28,6 +30,9 @@ class IntegrationTests(TestCase):
         self.truck = Truck.objects.create(code="CAM-T", plate="TEST-55", state="RUTA", city="Castro")
         self.route = Route.objects.create(code="RUTA-T", name="Ruta test", truck=self.truck, driver=self.driver)
         self.token = mint_device_token(self.driver)
+        self.sensor = Sensor.objects.create(code='TRACKER-TEST-S')
+        self.assignment = assign_sensor(sensor_id=self.sensor.pk, truck_id=self.truck.pk,
+            started_at=timezone.now()-timedelta(hours=2))
 
     def test_driver_cannot_access_dashboard(self):
         self.client.force_login(self.driver)
@@ -95,6 +100,7 @@ class IntegrationTests(TestCase):
         stamp = timezone.now() - timedelta(minutes=20)
         for i in range(5):
             TemperatureReading.objects.create(route=self.route, truck=self.truck, driver=self.driver,
+                assignment=self.assignment, source=TemperatureReading.Source.SIMULATED,
                 recorded_at=stamp + timedelta(minutes=i*5), temperature_c=-14.0)
         from .thermal import evaluate_route
         state, alerts = evaluate_route(self.route)
@@ -170,11 +176,12 @@ class ExtendedIntegrationTests(TestCase):
             TemperatureReading.objects.create(route=self.route, truck=self.truck,
                 driver=self.driver, recorded_at=base+timedelta(minutes=minutes), temperature_c=-14)
         state, alerts = evaluate_route(self.route)
-        self.assertEqual(state, 'PRECAUCION')
+        self.assertEqual(state, 'SIN_DATOS')
         self.assertEqual(len(alerts), 0)
 
     def test_pdf_generated_when_route_has_reading(self):
         TemperatureReading.objects.create(route=self.route, truck=self.truck, driver=self.driver,
+                assignment=self.assignment, source=TemperatureReading.Source.SIMULATED,
               recorded_at=timezone.now(), temperature_c=-20)
         self.client.force_login(self.manager)
         response = self.client.get(reverse('certificate_pdf', args=[self.route.pk]))
@@ -208,3 +215,21 @@ class ExtendedIntegrationTests(TestCase):
             evidence=SimpleUploadedFile('foto.jpg', b'\xff\xd8\xff\x00\x01', content_type='image/jpeg'))
         self.client.force_login(other)
         self.assertEqual(self.client.get(reverse('private_evidence', args=[d.pk])).status_code, 403)
+
+    def test_ingest_without_assignment_is_rejected_but_legacy_ack_is_preserved(self):
+        from monitoring.services import close_assignment
+        close_assignment(assignment_id=self.assignment.pk)
+        stamp = timezone.now()
+        entry = {"id":str(uuid.uuid4()),"route_id":self.route.code,
+            "driver_id":self.driver.username,"truck_id":self.truck.code,
+            "timestamp_utc":stamp.isoformat(),"temperature_c":-20}
+        headers = {"HTTP_AUTHORIZATION":f"Bearer {self.token}"}
+        self.assertEqual(self.client.post(reverse("ingest_api"),json.dumps(entry),
+            content_type="application/json",**headers).status_code,400)
+        self.assertFalse(TemperatureReading.objects.exists())
+        # Simula un registro histórico existente, no una nueva captura por API.
+        TemperatureReading.objects.create(id=entry["id"],route=self.route,
+            truck=self.truck,driver=self.driver,recorded_at=stamp,temperature_c=-20)
+        self.assertEqual(self.client.post(reverse("ingest_api"),json.dumps(entry),
+            content_type="application/json",**headers).status_code,200)
+        self.assertEqual(TemperatureReading.objects.count(),1)

@@ -1,5 +1,6 @@
 """Integración de API de negocio, permisos y reglas temporales."""
 from datetime import timedelta
+from unittest.mock import patch
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
 from django.test import override_settings
@@ -156,7 +157,9 @@ class BusinessAPITests(APITestCase):
         self.assertEqual(self.client.post(reverse("incident-actions", args=[incident.pk]),
             {"kind": "ACCION_CORRECTIVA", "description": "Refrigeración ajustada"}, format="json").status_code, 201)
         self.record(-20, 25)
-        self.assertEqual(self.client.post(reverse("incident-resolve", args=[incident.pk]), {}, format="json").status_code, 200)
+        # En la línea temporal histórica, el cierre ocurre inmediatamente tras la recuperación.
+        with patch("django.utils.timezone.now", return_value=self.now-timedelta(minutes=24)):
+            self.assertEqual(self.client.post(reverse("incident-resolve", args=[incident.pk]), {}, format="json").status_code, 200)
         for minute in (20, 15, 10, 5, 0):
             self.record(-14, minute)
         self.assertEqual(Incident.objects.count(), 2)
