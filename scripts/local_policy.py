@@ -44,7 +44,35 @@ def write_new(path, contents):
         out.write(contents)
 
 
+def mysql_port(value):
+    value = str(value or "3306")
+    if not value.isascii() or not value.isdecimal() or not 1 <= int(value) <= 65535:
+        raise ValueError("DB_PORT debe ser un entero entre 1 y 65535.")
+    return int(value)
+
+
+def mysql_error_action(code):
+    """No intentar aprovisionar si el servidor no responde o hay un error ajeno a permisos."""
+    if code in (1044, 1045, 1049):
+        return "provision"
+    return "stop"
+
+
+def mysql_error_message(code):
+    return {
+        1044: "El usuario no tiene permisos para la base. Revise los GRANT del esquema.",
+        1045: "Usuario o clave de MySQL incorrectos, o cuenta no permitida desde este host. Si la cuenta ya existe, use su clave real en backend/.env.",
+        1049: "La base de datos no existe. Puede crearla con el aprovisionamiento local.",
+        2002: "MySQL Server no responde. Inicie el servicio y compruebe host y puerto.",
+        2003: "MySQL Server no responde. Inicie el servicio y compruebe host y puerto.",
+        2005: "No se pudo resolver el host MySQL. Revise DB_HOST.",
+        2026: "Error TLS de MySQL. Revise DB_SSL_CA y el certificado; no desactive TLS para evitar el error.",
+        2059: "Error de plugin de autenticacion MySQL. Revise el servidor y el controlador.",
+    }.get(code, "Revise el servicio MySQL y su configuracion en Workbench.")
+
+
 def validate_local(config):
+    mysql_port(config.get("DB_PORT"))
     if (config.get("DB_ENGINE") or "mysql").lower() != "mysql":
         raise ValueError("SETUP usa MySQL para la entrega. Configure DB_ENGINE=mysql manualmente.")
     if (config.get("DB_HOST") or "127.0.0.1") not in {"localhost", "127.0.0.1"}:

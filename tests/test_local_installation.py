@@ -2,7 +2,7 @@
 import pytest
 from scripts.local_policy import (
     safe_identifier, dotenv_quote, render_env, grant_pattern, write_new,
-    validate_local, validate_frontend,
+    validate_local, validate_frontend, mysql_port, mysql_error_action, mysql_error_message,
 )
 
 
@@ -57,3 +57,25 @@ def test_invalid_local_configuration(changes):
 def test_frontend_requires_matching_origin():
     with pytest.raises(ValueError):
         validate_frontend({"VITE_API_BASE_URL":"http://localhost:8000"})
+
+@pytest.mark.parametrize("value", ["0", "65536", "-1", "abc", "３３０６"])
+def test_invalid_mysql_port(value):
+    with pytest.raises(ValueError):
+        validate_local({**local_config(), "DB_PORT": value})
+
+
+def test_mysql_port_default_and_custom():
+    assert mysql_port(None) == 3306
+    assert mysql_port("3307") == 3307
+
+
+@pytest.mark.parametrize("code", [1044, 1045, 1049])
+def test_only_privilege_and_database_errors_offer_provision(code):
+    assert mysql_error_action(code) == "provision"
+    assert mysql_error_message(code)
+
+
+@pytest.mark.parametrize("code", [2002, 2003, 2005, 2026, 2059, 9999])
+def test_connection_failures_do_not_offer_provision(code):
+    assert mysql_error_action(code) == "stop"
+    assert mysql_error_message(code)

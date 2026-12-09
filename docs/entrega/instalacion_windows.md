@@ -1,7 +1,7 @@
 # Fase 8 — Instalación en un equipo externo (Windows)
 
 ## Requisitos previos
-- Python 3.12 recomendado (Django admite 3.10+; los wheels de mysqlclient dependen de la versión).
+- CPython estándar x64 3.10–3.14 (3.12 recomendado). El mysqlclient fijado dispone de wheels win_amd64; el instalador evita compilarlo desde código fuente.
 - Node.js 22.12+ o 24 LTS, npm accesible desde PATH.
 - MySQL Server 8.4 instalado y servicio iniciado. Workbench es opcional; no sustituye MySQL Server.
 - Acceso a Internet para pip y npm. La instalación no descarga ni instala MySQL, Python o Node.
@@ -14,8 +14,9 @@ Desde la raíz: ` .\SETUP.bat ` (también se puede hacer doble clic).
 3. Prueba conexión MySQL. Si falla, ofrece crear la BD y cuenta usuario@localhost y conceder permisos solo sobre esa BD. Confirmar únicamente para una instalación local autorizada. Solicita usuario administrativo (root por defecto) y contraseña de MySQL sin eco; no guarda esa contraseña. Si la cuenta de aplicación ya existe, no cambia su contraseña. Si no coincide con la clave o cuenta efectiva, corregir .env o preparar permisos manualmente. Puede quedar la BD/cuenta creada si falla una etapa posterior: las operaciones administrativas MySQL no son transaccionales. El instalador es reejecutable.
 4. Se ofrece conceder permisos sobre test_frio_austral.* (o test_<DB_NAME>) para las pruebas; la BD de pruebas la crea y destruye Django. En una base ya accesible, la opción de pruebas solo concede permisos sobre el esquema test_. Si se omitió, ejecutar SETUP de nuevo y escoger esa opción. No conceder permisos globales.
 5. Crea frontend/.env si falta. Valida VITE_API_BASE_URL local, incluyendo overrides de desarrollo/producción y entorno. Conserva configuración existente.
-6. Django check, migrate, bootstrap_local. En BD vacía permite crear usuario administrador normal con permisos RBAC. Introducir contraseña de al menos 10 caracteres, validada por Django, dos veces. Opcionalmente generar 35 camiones, rutas, sensores, lecturas simuladas y cuentas gerencia/hernan con otra contraseña de prueba elegida en el momento. La contraseña de administrador debe ser distinta de la demo. No hay claves fijas.
-7. npm ci si hay lockfile o npm install si falta; npm run build. Si falla, corregir el mensaje y reejecutar; no se volverán a generar cuentas o datos de una BD ya inicializada.
+6. npm ci (lockfile existente) o npm install, incluyendo dependencias dev y opcionales, y npm run build, antes de aplicar migraciones.
+7. Django check, migrate, bootstrap_local. En BD vacía permite crear usuario administrador normal con permisos RBAC. Introducir contraseña de al menos 10 caracteres, validada por Django, dos veces. Opcionalmente generar 35 camiones, rutas, sensores, lecturas simuladas y cuentas gerencia/hernan con otra contraseña de prueba elegida en el momento. La contraseña de administrador debe ser distinta de la demo. No hay claves fijas.
+8. Si falla, el instalador identifica la etapa. Corrija el primer error y reejecute; no se regeneran cuentas o datos de una BD ya inicializada.
 
 ### Respuestas recomendadas para una demo docente nueva
 BD / usuario / puerto: Enter (frio_austral / frio_app / 3306). Contraseña de aplicación: Enter si la cuenta no existe; si existe, usar su contraseña real. Aprovisionar BD y permisos: s si hace falta; introducir clave MySQL administrativa real. Permisos de pruebas: s. Inicializar roles y administrador: s. Datos demo: s. Elegir dos contraseñas de acceso distintas. No se imprimen ni guardan las contraseñas originales de las cuentas de React.
@@ -51,3 +52,6 @@ Conservar resultados y el lockfile de npm generado, no subir .env ni secretos.
 
 ## Alcance y evidencias
 Scripts locales de desarrollo/defensa, no despliegue de producción ni migración de datos entre equipos. Para otro host o HTTPS usar configuración de despliegue manual. 21 pruebas pytest de políticas ejecutadas y aprobadas; siete pruebas Django incorporadas pero aún sin ejecutar en MySQL, y sin prueba integral de Windows. Validar primera instalación y reinstalación en una máquina limpia antes de la entrega.
+
+## Diagnóstico del instalador
+SETUP muestra ocho etapas y conserva el código de salida de fallo. Si .venv está incompleto o proviene de otra máquina, cierre los servidores, ejecute deactivate si corresponde y renombre solo .venv (por ejemplo, .venv-respaldo); reejecute SETUP. No renombre ni elimine backend/.env o la base de datos. Con errores MySQL 2002/2003, compruebe el servicio y el puerto; no se solicita root ni se intenta crear una BD si el servidor no responde. 1044/1045/1049 permiten ofrecer aprovisionamiento explícito; si la cuenta ya existe, corrija su clave en .env, no se cambia automáticamente. Los errores TLS se mantienen como bloqueo. No se guarda un registro automático de las entradas interactivas para evitar capturar secretos. Comparta el nombre de la etapa y el primer mensaje de error, ocultando credenciales. La instalación mantiene sus dependencias fijadas y el lockfile. El código se revisó estáticamente; la ejecución integral Windows/MySQL debe verificarse en el equipo de destino.
