@@ -61,3 +61,17 @@ Si aparece Conexion MySQL de aplicacion correcta, la base principal ya es accesi
 
 ### Error 1045 durante la creación o recuperación de la cuenta
 El aprovisionador consulta mysql.user mediante la conexión administrativa al mismo host y puerto, verifica la existencia exacta de usuario@localhost antes de autenticar y conceder permisos, y distingue cuenta ausente, bloqueada o autenticación rechazada. Si la cuenta existe y devuelve 1045, solo la recuperación principal puede ofrecer ALTER USER con la contraseña de backend/.env, previa confirmación del usuario; no se restablecen claves durante permisos de pruebas. Si se crea una cuenta y no aparece en mysql.user, o falla su autenticación, se detiene antes de GRANT. No se eliminan cuentas, bases ni se modifican archivos .env. Los cambios de cuentas MySQL son persistentes; no se revierten automáticamente. No se ha verificado este flujo contra el servidor Windows del usuario.
+
+## Fase 9 — diagnóstico y estabilidad
+
+Rama `feature/09-estabilidad-instalacion`, basada en `anotherrc-maximizar-pauta-ti3043`. `DIAGNOSTICO.bat` consulta en solo lectura la versión MySQL, hostname, puerto, UUID del servidor, cuenta autenticada y base utilizada. No imprime contraseñas. Compare el UUID con `SELECT @@server_uuid, CURRENT_USER(), @@port;` en Workbench ante discrepancias. Si falla 1045, SETUP verifica las cuentas locales existentes y solicita consentimiento antes de cambiar una clave; si existen localhost y 127.0.0.1 y no puede autenticar, no elige una de ellas automáticamente. El GRANT se dirige a la cuenta efectiva comprobada, no a una cuenta supuesta; se exige el mismo UUID del servidor administrativo y del servidor de aplicación y se vuelve a comprobar el acceso principal. Con CA TLS configurada, ambas conexiones verifican identidad. No se conceden permisos globales ni se modifican contraseñas de root.
+
+Si se omitieron los permisos de pruebas, puede solicitarlos aparte sin reinstalar dependencias:
+
+```powershell
+.\\.venv\\Scripts\\python.exe -m scripts.local_setup --permisos-pruebas
+```
+
+`VERIFICAR.bat` requiere el entorno virtual y configuración local MySQL, comprueba la conexión y rechaza una base `test_<DB_NAME>` preexistente visible. No autorice eliminar una base preexistente si Django la detecta posteriormente; no se usa --noinput ni --keepdb. El diagnóstico no demuestra permisos de CREATE/DROP: Django debe crear su propia base de pruebas y eliminar únicamente la que creó para la ejecución. No use datos reales para las pruebas. El instalador también comprueba las migraciones aplicadas y la ausencia de cambios de modelos sin migrar.
+
+El archivo `credenciales demo.txt` se valida antes de inicializar o restablecer cuentas demo. Si el archivo tiene contenido ajeno, renómbrelo tras revisarlo; no se sobrescribe. Solo se verifican/actualizan cuentas con los permisos originales exactos de la demo; si se modificaron usuarios o roles, no se restablecen. Un TXT antiguo no verificado no acredita que sus credenciales sigan funcionando. La cuenta adicional del encargado de operaciones se trata en la fase de identidad/RBAC.

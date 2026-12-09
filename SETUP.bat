@@ -82,12 +82,18 @@ echo [7/8] Aplicar migraciones
 set "STEP=Migraciones Django"
 "%PY%" manage.py migrate
 if errorlevel 1 goto error
+"%PY%" manage.py migrate --check
+if errorlevel 1 goto error
+"%PY%" manage.py makemigrations --check --dry-run
+if errorlevel 1 goto error
 echo [8/8] Inicializar cuentas y datos demo
 set "STEP=Inicializacion de cuentas y datos demo"
 "%PY%" manage.py bootstrap_local
 if errorlevel 1 goto error
 echo.
 echo INSTALACION COMPLETA. Ejecuta INICIAR.bat.
+echo DIAGNOSTICO.bat verifica la conexion sin modificar datos.
+echo VERIFICAR.bat ejecuta las pruebas sobre una base MySQL separada.
 pause
 exit /b 0
 :node_error

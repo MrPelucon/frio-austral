@@ -25,8 +25,9 @@ def new_env(path):
     print("Configuracion inicial MySQL local. No se guardara la clave de root.")
     database = safe_identifier(input("Base de datos [frio_austral]: ").strip() or "frio_austral")
     user = safe_identifier(input("Usuario de aplicacion [frio_app]: ").strip() or "frio_app")
-    if len(database) > 43 or len(user) > 32:
-        raise ValueError("Base: maximo 43 caracteres; usuario MySQL: maximo 32.")
+    test_schema(database)
+    if len(user) > 32:
+        raise ValueError("Usuario MySQL: maximo 32 caracteres.")
     port = input("Puerto MySQL [3306]: ").strip() or "3306"
     mysql_port(port)
     password = getpass("Clave MySQL de aplicacion (Enter para generar una aleatoria): ")
@@ -130,7 +131,9 @@ def provision_local(config, tests_only=False):
             cur.execute("GRANT ALL PRIVILEGES ON " + chr(96) + pattern + chr(96)
                         + ".* TO %s@%s", (user, identity.host))
             print("Permisos concedidos sobre " + schema + " a " + identity.account + ".")
-        verify_application_account(config, user, server_uuid=admin.uuid, database=True)
+        verified = verify_application_account(config, user, server_uuid=admin.uuid, database=True)
+        if verified.account != identity.account:
+            raise ValueError("La cuenta efectiva cambio durante el aprovisionamiento. Revise los permisos.")
     finally:
         connection.close()
 
@@ -178,8 +181,8 @@ def main():
         if not yes("Crear base y cuenta local si faltan y conceder permisos dedicados"):
             raise ValueError("Prepare la base y el usuario con MySQL Workbench; vuelva a ejecutar SETUP.")
         provision_local(config)
-        connect(config).close()
-        print("Conexion MySQL de aplicacion correcta.")
+        identity = verify_application_account(config, config["DB_USER"], database=True)
+        print(f"Conexion MySQL de aplicacion correcta: {identity.account} / {identity.database} / UUID {identity.uuid}.")
     if not FRONTEND_ENV.exists():
         write_new(FRONTEND_ENV, FRONTEND_ENV.with_name(".env.example").read_text(encoding="utf-8"))
     else:

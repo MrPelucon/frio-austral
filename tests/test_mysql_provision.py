@@ -124,3 +124,10 @@ def test_server_mismatch_stops_before_any_write(provision):
     with pytest.raises(ValueError,match="servidores"):
         setup.provision_local(cfg)
     assert not any(q.startswith(("ALTER USER","CREATE USER","GRANT","CREATE DATABASE")) for q in statements(cur))
+
+
+def test_effective_account_change_after_grant_is_not_reported_as_success(provision):
+    cfg,cur,verify,yes=provision
+    verify.side_effect=[identity(),identity("127.0.0.1")]
+    with pytest.raises(ValueError,match="cuenta efectiva cambio"):
+        setup.provision_local(cfg)

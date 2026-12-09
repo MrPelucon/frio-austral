@@ -195,3 +195,6 @@ Para iniciar Django, React y el simulador en consolas separadas: ` .\\INICIAR.ba
 
 ### Credenciales demo locales
 Al aceptar los datos demo en SETUP, gerencia y hernan reciben automáticamente la contraseña ficticia DemoSegura123!. El archivo `credenciales demo.txt` se genera en la raíz del proyecto y está excluido de Git. No contiene contraseñas de administrador ni MySQL. Para una instalación demo existente, `python manage.py bootstrap_local --actualizar-demo` permite actualizar solo esas dos cuentas, previa confirmación y verificación de la identidad demo. No se recrean datos ni se cambia MFA. Nunca usar estas claves en producción.
+
+### Fase 9: diagnóstico de instalación
+`DIAGNOSTICO.bat` identifica la instancia MySQL y la cuenta efectiva sin mostrar secretos. Si se omitieron permisos de pruebas, ejecute `.venv\\Scripts\\python.exe -m scripts.local_setup --permisos-pruebas`. `VERIFICAR.bat` utiliza MySQL local y rechaza una base de pruebas preexistente visible; consulte `docs/entrega/instalacion_windows.md` y `docs/qa/fase09_instalacion.md`. Los resultados locales de guardas no acreditan la instalación completa en Windows/MySQL.
