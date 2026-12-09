@@ -40,9 +40,9 @@ def sample(code, sensor, elapsed, profile=None):
     wave = .35 * math.sin(elapsed / 17 + stable_number(sensor) % 31)
     if profile == "DESCONEXION" and phase < 720:
         return "SIN_SEÑAL", None
-    if profile == "CRITICA" and phase < 1200:
+    if profile == "CRITICA" and phase < 1500:
         return "CALOR_CRITICO", round(-14 + wave, 2)
-    if profile == "RIESGO" and phase < 1200:
+    if profile == "RIESGO" and phase < 1500:
         return "RIESGO_PERDIDA", round(-11 + wave, 2)
     if profile == "DESVIACION" and phase < 300:
         return "DESVIACION", round(-17 + wave, 2)

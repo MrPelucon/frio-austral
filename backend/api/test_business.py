@@ -11,7 +11,7 @@ from accounts.roles import seed_roles
 from fleet.models import Branch
 from monitoring.models import Sensor
 from monitoring.services import assign_sensor, register_reading
-from tracker.models import Truck, Route, TemperatureReading, ThermalAlert
+from tracker.models import Truck, Route, TemperatureReading, ThermalAlert, AuditEvent
 from tracker.thermal import current_route_state
 from incidents.models import Incident
 from friotrack.thermal_rules import evaluate_samples
@@ -217,3 +217,19 @@ class BusinessAPITests(APITestCase):
         }, format="json")
         self.assertEqual(response.status_code, 400)
         self.assertFalse(TemperatureReading.objects.exists())
+
+    def test_late_reading_after_closed_incident_is_audited_without_reopening(self):
+        for minute in (50,45,40,35,30):
+            self.record(-14,minute)
+        incident=Incident.objects.get()
+        self.client.post(reverse("incident-attend",args=[incident.pk]),{},format="json")
+        self.client.post(reverse("incident-actions",args=[incident.pk]),
+            {"kind":"ACCION_CORRECTIVA","description":"Refrigeración ajustada"},format="json")
+        self.record(-20,25)
+        with patch("django.utils.timezone.now",return_value=self.now-timedelta(minutes=24)):
+            self.assertEqual(self.client.post(reverse("incident-resolve",args=[incident.pk]),{},format="json").status_code,200)
+        reading=self.record(-14,32)
+        incident.refresh_from_db()
+        self.assertEqual(incident.status,Incident.Status.RESOLVED)
+        self.assertEqual(Incident.objects.count(),1)
+        self.assertTrue(AuditEvent.objects.filter(action="LECTURA_TARDIA_TRAS_CIERRE",detail__contains=str(reading.pk)).exists())

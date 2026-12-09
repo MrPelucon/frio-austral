@@ -39,7 +39,7 @@ def test_real_time_thresholds_and_recovery(truck,sensor,expected):
     rows = [(start+timedelta(seconds=t), sample(truck,sensor,t)[1]) for t in range(0,916,15)]
     assert evaluate_samples(rows[:-1])[0] == "PRECAUCION"
     assert evaluate_samples(rows)[0] == expected
-    rows.append((start+timedelta(seconds=1200),sample(truck,sensor,1200)[1]))
+    rows.append((start+timedelta(seconds=1500),sample(truck,sensor,1500)[1]))
     assert evaluate_samples(rows)[0] == "NORMAL"
 
 
@@ -49,3 +49,14 @@ def test_positions_bounded_and_changing():
     assert first != second
     assert all(abs(a-b) <= .00201 for a,b in zip(first,(-42,-73)))
     assert simulated_position(None,-73,"CAM-01",0) is None
+
+
+@pytest.mark.parametrize("truck,sensor,expected", [
+    ("CAM-08","S-DEMO-08","ALERTA_CRITICA"),("CAM-11","S-DEMO-11","CADENA_ROTA")])
+def test_five_minute_cadence_confirms_before_recovery(truck,sensor,expected):
+    start = datetime(2026,12,8,tzinfo=timezone.utc)
+    rows = [(start+timedelta(seconds=t),sample(truck,sensor,t)[1]) for t in range(0,1201,300)]
+    assert evaluate_samples(rows[:4])[0] == "PRECAUCION"
+    assert evaluate_samples(rows)[0] == expected
+    rows.append((start+timedelta(seconds=1500),sample(truck,sensor,1500)[1]))
+    assert evaluate_samples(rows)[0] == "NORMAL"

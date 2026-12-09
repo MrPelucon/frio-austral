@@ -3,7 +3,7 @@ from django.core.exceptions import ValidationError, PermissionDenied
 from django.db import transaction
 from django.utils import timezone
 from friotrack.security import validate_temperature
-from tracker.models import Route, Truck, TemperatureReading
+from tracker.models import Route, Truck, TemperatureReading, AuditEvent
 from .models import Sensor, SensorAssignment
 
 
@@ -90,6 +90,14 @@ def register_reading(*, assignment_id, route_id, recorded_at, temperature_c,
         assignment=assignment, route=route, truck_id=route.truck_id, driver_id=route.driver_id,
         source=source, recorded_at=recorded_at, temperature_c=temperature, gps_encrypted=gps_encrypted, **options,
     )
+    from incidents.models import Incident
+    # Las incidencias cerradas son inmutables. Una lectura tardía dentro de su
+    # horizonte se conserva y queda registrada para revisión, sin reabrir el cierre.
+    closed = Incident.objects.filter(route=route, status=Incident.Status.RESOLVED,
+        recovered_at__gte=recorded_at).order_by("-recovered_at").first()
+    if closed:
+        AuditEvent.objects.create(actor=actor, action="LECTURA_TARDIA_TRAS_CIERRE",
+            detail=f"Lectura {reading.pk}; ruta {route.pk}; incidencia {closed.pk}; revisar historial.")
     from tracker.thermal import evaluate_route, notify_alert
     _, alerts = evaluate_route(route)
     for alert in alerts:
