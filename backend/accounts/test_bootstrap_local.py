@@ -100,6 +100,16 @@ class BootstrapLocalTests(TestCase):
         self.assertTrue(get_user_model().objects.get(username="gerencia").check_password(ADMIN_PASSWORD))
         self.assertFalse((self.repo / "credenciales demo.txt").exists())
 
+    def test_existing_foreign_credentials_file_blocks_seed_before_db_changes(self):
+        path = self.repo / "credenciales demo.txt"
+        path.write_text("archivo ajeno", encoding="utf-8")
+        with patch("builtins.input",side_effect=["s","s"]), patch(COMMAND+".getpass",side_effect=[ADMIN_PASSWORD]*2):
+            with self.assertRaises(CommandError):
+                call_command("bootstrap_local", stdout=StringIO())
+        self.assertFalse(get_user_model().objects.exists())
+        self.assertFalse(Group.objects.exists())
+        self.assertEqual(path.read_text(encoding="utf-8"),"archivo ajeno")
+
     @override_settings(DEBUG=False)
     def test_production_is_refused(self):
         with self.assertRaises(CommandError):

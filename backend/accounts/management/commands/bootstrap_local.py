@@ -9,7 +9,7 @@ from django.core.management import call_command
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 from accounts.roles import seed_roles
-from accounts.demo_credentials import DEMO_PASSWORD, demo_users, write_demo_credentials
+from accounts.demo_credentials import DEMO_PASSWORD, demo_users, write_demo_credentials, check_demo_file
 from fleet.models import Branch
 from monitoring.models import Sensor, SensorAssignment
 from tracker.models import Truck, Route
@@ -48,6 +48,7 @@ class Command(BaseCommand):
             if input("Restablecer solo las claves demo de gerencia y hernan? [s/N]: ").strip().lower() not in ("s", "si", "sí"):
                 self.stdout.write("Actualizacion cancelada; cuentas intactas.")
                 return
+            check_demo_file()
             with transaction.atomic():
                 users = demo_users()
                 if not users:
@@ -68,7 +69,9 @@ class Command(BaseCommand):
             if write_demo_credentials():
                 self.stdout.write("Credenciales verificadas en credenciales demo.txt.")
             elif demo_users():
-                self.stdout.write("Las claves demo existentes se conservan. Para actualizarlas: python manage.py bootstrap_local --actualizar-demo")
+                self.stdout.write("Las claves demo existentes se conservan. El TXT anterior, si existe, no esta verificado. Para actualizar: python manage.py bootstrap_local --actualizar-demo")
+            else:
+                self.stdout.write("No se reconocieron las cuentas demo con sus permisos originales; no se modifican. El TXT anterior, si existe, no esta verificado.")
             self.stdout.write("Si falta un administrador, consulte la guia de aprovisionamiento manual.")
             return
         User = get_user_model()
@@ -81,6 +84,8 @@ class Command(BaseCommand):
         demo_password = DEMO_PASSWORD if demo else None
         if demo and password == demo_password:
             raise CommandError("Use una contrasena distinta para el administrador y las cuentas demo.")
+        if demo:
+            check_demo_file()
         with transaction.atomic():
             if not is_empty():
                 raise CommandError("La base dejo de estar vacia; no se modificaron cuentas.")
