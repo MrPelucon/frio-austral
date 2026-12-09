@@ -15,15 +15,12 @@ logger = logging.getLogger(__name__)
 
 
 def route_samples(route, after=None):
-    queryset = TemperatureReading.objects.filter(route=route)
+    queryset = TemperatureReading.objects.filter(route=route, assignment__isnull=False)
     if after is not None:
         queryset = queryset.filter(recorded_at__gt=after)
     streams = defaultdict(list)
     for assignment, stamp, temp in queryset.values_list("assignment_id", "recorded_at", "temperature_c").order_by("recorded_at", "id"):
         streams[assignment].append((stamp, temp))
-    # Cuando existen mediciones identificadas, no se mezcla el canal LEGACY con sensores.
-    if any(key is not None for key in streams):
-        streams.pop(None, None)
     return streams
 
 
@@ -84,7 +81,6 @@ def evaluate_route(route):
     last_closed = Incident.objects.filter(route=route, status=Incident.Status.RESOLVED).order_by("-recovered_at").first()
     after = last_closed.recovered_at if last_closed else None
     streams = route_samples(route, after)
-    streams.pop(None, None)  # LEGACY permanece en historial, no genera alertas nuevas.
     emitted = []
     required = active_assignments(route) or set(streams)
     episodes = route_episodes(streams, required_streams=required)

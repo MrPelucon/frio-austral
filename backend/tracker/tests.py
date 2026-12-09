@@ -171,7 +171,7 @@ class ExtendedIntegrationTests(TestCase):
 
     def test_gap_does_not_trigger_critical(self):
         from .thermal import evaluate_route
-        base = timezone.now() - timedelta(minutes=50)
+        base = timezone.now() - timedelta(minutes=51)
         for minutes in (0, 5, 30, 35, 40):
             TemperatureReading.objects.create(route=self.route, truck=self.truck,
                 driver=self.driver, recorded_at=base+timedelta(minutes=minutes), temperature_c=-14)
@@ -217,19 +217,19 @@ class ExtendedIntegrationTests(TestCase):
         self.assertEqual(self.client.get(reverse('private_evidence', args=[d.pk])).status_code, 403)
 
     def test_ingest_without_assignment_is_rejected_but_legacy_ack_is_preserved(self):
-        from monitoring.services import close_assignment
-        close_assignment(assignment_id=self.assignment.pk)
+        truck = Truck.objects.create(code="LEGACY-T",plate="LEGACY-T",city="Castro")
+        route = Route.objects.create(code="LEGACY-R",name="Ruta sin sensor",truck=truck,driver=self.driver)
         stamp = timezone.now()
-        entry = {"id":str(uuid.uuid4()),"route_id":self.route.code,
-            "driver_id":self.driver.username,"truck_id":self.truck.code,
+        entry = {"id":str(uuid.uuid4()),"route_id":route.code,
+            "driver_id":self.driver.username,"truck_id":truck.code,
             "timestamp_utc":stamp.isoformat(),"temperature_c":-20}
         headers = {"HTTP_AUTHORIZATION":f"Bearer {self.token}"}
         self.assertEqual(self.client.post(reverse("ingest_api"),json.dumps(entry),
             content_type="application/json",**headers).status_code,400)
         self.assertFalse(TemperatureReading.objects.exists())
         # Simula un registro histórico existente, no una nueva captura por API.
-        TemperatureReading.objects.create(id=entry["id"],route=self.route,
-            truck=self.truck,driver=self.driver,recorded_at=stamp,temperature_c=-20)
+        TemperatureReading.objects.create(id=entry["id"],route=route,
+            truck=truck,driver=self.driver,recorded_at=stamp,temperature_c=-20)
         self.assertEqual(self.client.post(reverse("ingest_api"),json.dumps(entry),
             content_type="application/json",**headers).status_code,200)
         self.assertEqual(TemperatureReading.objects.count(),1)
