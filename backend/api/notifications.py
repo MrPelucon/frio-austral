@@ -1,11 +1,13 @@
 """Centro de avisos de solo lectura; no crea alertas ni incidencias."""
 from django.utils import timezone
+from django.db.models import OuterRef, Subquery
+from friotrack.thermal_rules import preventive_warning
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from accounts.permissions import allowed, visible_routes
 from monitoring.availability import monitoring_gaps, active_monitoring_routes
 from monitoring.models import Sensor, SensorAssignment
-from tracker.models import Route, ThermalAlert, Truck
+from tracker.models import Route, ThermalAlert, Truck, TemperatureReading
 from .permissions import BusinessPermission
 
 
@@ -68,6 +70,31 @@ class NotificationView(APIView):
                 "truck": truck.pk, "truck_code": truck.code,
                 "occurred_at": None, "destination": "monitor",
             })
+
+        # Aviso temprano solo con una lectura identificada y vigente.
+        # No escribe alertas, no incrementa KPI, no envía correos ni push crítico.
+        current = active_monitoring_routes(now).filter(truck_id=OuterRef("truck_id")).order_by("-date", "-pk")
+        assignments = SensorAssignment.objects.filter(truck__in=trucks, ended_at__isnull=True,
+            started_at__lte=now, sensor__status=Sensor.Status.ACTIVE).select_related("truck", "sensor").annotate(
+                current_route=Subquery(current.values("pk")[:1]))
+        confirmed_routes = set(alerts.values_list("route_id", flat=True))
+        for assignment in assignments:
+            route_id = assignment.current_route
+            if not route_id or route_id in confirmed_routes:
+                continue
+            # El alcance de la ruta actual también debe estar autorizado.
+            if not routes.filter(pk=route_id).exists():
+                continue
+            latest = TemperatureReading.objects.filter(assignment=assignment, route_id=route_id,
+                recorded_at__lte=now).order_by("-recorded_at", "-id").first()
+            if latest and preventive_warning(latest.temperature_c, latest.recorded_at, now):
+                items.append({
+                    "id": f"preventive:{assignment.pk}:{route_id}", "severity": "warning",
+                    "kind": "AVISO_PREVENTIVO", "title": "Temperatura superior a −15 °C",
+                    "message": f"{assignment.truck.code} · {assignment.sensor.code}: {latest.temperature_c:.1f} °C. Revise la refrigeración; aún no hay alerta crítica confirmada.",
+                    "truck": assignment.truck_id, "truck_code": assignment.truck.code,
+                    "occurred_at": latest.recorded_at, "destination": "monitor",
+                })
 
         response = Response({"checked_at": now, "items": items})
         response["Cache-Control"] = "no-store"

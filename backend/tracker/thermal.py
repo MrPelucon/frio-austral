@@ -4,8 +4,9 @@ from collections import defaultdict
 from django.conf import settings
 from django.core.mail import send_mail
 from django.db import transaction
+from django.db.models import Q
 from django.utils import timezone
-from friotrack.thermal_rules import evaluate_samples, route_episodes, STATE_RANK, normal, MAX_GAP_SECONDS
+from friotrack.thermal_rules import evaluate_samples, route_episodes, STATE_RANK, fresh_sample, recovery_from_latest
 from incidents.models import Incident
 from incidents.services import open_incident
 from .models import Route, TemperatureReading, ThermalAlert
@@ -26,42 +27,54 @@ def route_samples(route, after=None):
     return streams
 
 
-def active_assignments(route):
-    return set(route.truck.sensor_assignments.filter(ended_at__isnull=True, sensor__status="ACTIVO").values_list("pk", flat=True))
+def active_assignments(route, now=None):
+    now = now or timezone.now()
+    return set(route.truck.sensor_assignments.filter(ended_at__isnull=True,
+        started_at__lte=now, sensor__status="ACTIVO").values_list("pk", flat=True))
 
 
-def current_route_state(route):
-    streams = route_samples(route)
-    active_ids = active_assignments(route)
-    if active_ids:
-        states = [evaluate_samples(streams.get(key, []))[0] for key in active_ids]
-    elif route.truck.sensor_assignments.exists():
+def latest_active_samples(route, now=None):
+    """Una fila por sensor vigente, sin cargar el historial completo en cada GET."""
+    now = now or timezone.now()
+    ids = active_assignments(route, now)
+    latest = {}
+    for key in ids:
+        row = TemperatureReading.objects.filter(route=route, assignment_id=key,
+            recorded_at__lte=now).order_by("-recorded_at", "-id").values_list(
+            "recorded_at", "temperature_c").first()
+        if row:
+            latest[key] = row
+    return ids, latest
+
+
+def current_route_state(route, now=None):
+    now = now or timezone.now()
+    kinds = set(ThermalAlert.objects.filter(route=route, incident__active_slot=1,
+        recovered_at__isnull=True).values_list("kind", flat=True))
+    # Una desconexión no elimina una emergencia previamente confirmada.
+    if "RUPTURA_CADENA" in kinds:
+        return "CADENA_ROTA"
+    if "ALERTA_CRITICA" in kinds:
+        return "ALERTA_CRITICA"
+    ids, latest = latest_active_samples(route, now)
+    if not ids or not route.truck.is_active:
         return "SIN_DATOS"
-    else:
-        states = [evaluate_samples(rows)[0] for rows in streams.values()]
+    states = [evaluate_samples([latest[key]])[0] if key in latest and
+              fresh_sample(latest[key][0], now) else "SIN_DATOS" for key in ids]
     state = max(states, key=STATE_RANK.get, default="SIN_DATOS")
     return "SIN_DATOS" if state == "NORMAL" and "SIN_DATOS" in states else state
 
 
-def recovery_timestamp(route, started_at):
-    """Todas las series identificadas deben tener última medición normal posterior al inicio."""
-    streams = route_samples(route)
-    active_ids = active_assignments(route)
-    if active_ids:
-        if any(not streams.get(key) for key in active_ids):
-            return None
-        streams = {key: streams[key] for key in active_ids}
-    elif route.truck.sensor_assignments.exists():
+def recovery_timestamp(route, started_at, now=None):
+    """No se autoriza cierre con datos LEGACY, futuros o desactualizados."""
+    now = now or timezone.now()
+    if not route.truck.is_active:
         return None
-    latest = [max(rows, key=lambda row: (row[0], row[1])) for rows in streams.values() if rows]
-    most_recent_alert = ThermalAlert.objects.filter(route=route, incident__active_slot=1).order_by("-detected_at").values_list("detected_at", flat=True).first()
+    ids, latest = latest_active_samples(route, now)
+    most_recent_alert = ThermalAlert.objects.filter(route=route, incident__active_slot=1).order_by(
+        "-detected_at").values_list("detected_at", flat=True).first()
     boundary = max(started_at, most_recent_alert) if most_recent_alert else started_at
-    if not latest or any(stamp <= boundary or not normal(value) for stamp, value in latest):
-        return None
-    newest = max(stamp for stamp, _ in latest)
-    if any((newest-stamp).total_seconds() > MAX_GAP_SECONDS for stamp, _ in latest):
-        return None
-    return newest
+    return recovery_from_latest(latest, ids, boundary, now)
 
 
 @transaction.atomic
@@ -71,6 +84,7 @@ def evaluate_route(route):
     last_closed = Incident.objects.filter(route=route, status=Incident.Status.RESOLVED).order_by("-recovered_at").first()
     after = last_closed.recovered_at if last_closed else None
     streams = route_samples(route, after)
+    streams.pop(None, None)  # LEGACY permanece en historial, no genera alertas nuevas.
     emitted = []
     required = active_assignments(route) or set(streams)
     for events, recovered in route_episodes(streams, required_streams=required):
@@ -82,7 +96,6 @@ def evaluate_route(route):
             existing = candidates.filter(detected_at__gte=start)
             if recovered is not None:
                 existing = existing.filter(started_at__lt=recovered)
-            from django.db.models import Q
             alert = existing.filter(Q(recovered_at__isnull=True) | Q(recovered_at__gt=start)).order_by("detected_at").first()
             if alert is None:
                 alert, created = ThermalAlert.objects.get_or_create(route=route, kind=kind, started_at=start,

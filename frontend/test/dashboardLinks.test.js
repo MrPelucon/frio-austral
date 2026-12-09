@@ -2,10 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {dashboardCards,cardHref,parsePageLocation} from '../src/dashboardLinks.js';
 
-test('five KPI cards with the requested filters',()=>{
-  assert.equal(dashboardCards.length,5);
+test('six KPI cards with the requested filters',()=>{
+  assert.equal(dashboardCards.length,6);
   assert.deepEqual(dashboardCards.map(card=>cardHref(card)),[
-    '#trucks?is_active=true','#trucks?is_active=true&monitoring=missing','#alerts?status=ACTIVA','#incidents?status=ABIERTA','#incidents?status=RESUELTA'
+    '#trucks?is_active=true','#trucks?is_active=true&monitoring=current','#trucks?is_active=true&monitoring=missing','#alerts?status=ACTIVA','#incidents?status=ABIERTA','#incidents?status=RESUELTA'
   ]);
 });
 test('each quick link round trips its filter',()=>{
@@ -38,4 +38,8 @@ test('branch link filters trucks without changing dashboard quick links',()=>{
   assert.deepEqual(parsePageLocation('#trucks?branch=3'),{page:'trucks',filters:{branch:'3'}});
   assert.deepEqual(parsePageLocation('#trucks?branch=-3'),{page:'trucks',filters:{}});
   assert.deepEqual(parsePageLocation('#trucks?branch=3&monitoring=missing'),{page:'trucks',filters:{branch:'3',is_active:'true',monitoring:'missing'}});
+});
+
+test('current monitoring always restricts to active vehicles',()=>{
+  assert.deepEqual(parsePageLocation('#trucks?is_active=false&monitoring=current'),{page:'trucks',filters:{is_active:'true',monitoring:'current'}});
 });

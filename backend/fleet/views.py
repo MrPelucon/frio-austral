@@ -1,7 +1,7 @@
 from django.db import transaction
 from django.db.models import OuterRef, Subquery
 from datetime import timedelta
-from friotrack.thermal_rules import MAX_GAP_SECONDS
+from friotrack.thermal_rules import MAX_GAP_SECONDS, preventive_warning
 from django.utils import timezone
 from rest_framework.decorators import action
 from rest_framework import viewsets, status
@@ -89,13 +89,14 @@ class TruckViewSet(CatalogViewSet):
         # El mismo criterio que el KPI: un camión activo por brecha de monitoreo.
         monitoring = self.request.query_params.get("monitoring")
         if monitoring is not None:
-            if monitoring != "missing":
-                raise ValidationError({"monitoring": "Use missing para vehículos sin monitoreo."})
+            if monitoring not in ("missing", "current"):
+                raise ValidationError({"monitoring": "Use missing o current."})
             if self.action != "list":
                 raise ValidationError({"monitoring": "Filtro disponible solo en el listado."})
             gaps = monitoring_gaps(self.request.user, now=now)
             self.monitoring_details = {row["truck"]: row["detail"] for row in gaps}
-            qs = qs.filter(is_active=True, pk__in=list(self.monitoring_details))
+            qs = qs.filter(is_active=True)
+            qs = qs.filter(pk__in=self.monitoring_details) if monitoring == "missing" else qs.exclude(pk__in=self.monitoring_details)
         return apply_filters(qs, self.request, {"branch": "branch_id", "status": "state"}, Truck.State.values)
 
     def get_serializer_context(self):
@@ -107,12 +108,14 @@ class TruckViewSet(CatalogViewSet):
     def thermal(self, request, pk=None):
         truck = self.get_object()
         route = Route.objects.select_related("driver").filter(pk=truck.current_route_id).first()
-        latest = TemperatureReading.objects.filter(route=route).order_by("-recorded_at", "-received_at", "-id").first() if route else None
-        gaps = monitoring_gaps(request.user, truck_id=truck.pk)
-        state = current_route_state(route) if route else "SIN_DATOS"
+        now = timezone.now()
+        latest = TemperatureReading.objects.filter(route=route, recorded_at__lte=now,
+            assignment__ended_at__isnull=True, assignment__started_at__lte=now,
+            assignment__sensor__status="ACTIVO").order_by("-recorded_at", "-received_at", "-id").first() if route else None
+        gaps = monitoring_gaps(request.user, truck_id=truck.pk, now=now)
+        state = current_route_state(route, now=now) if route else "SIN_DATOS"
         if gaps and state == "NORMAL":
             state = "SIN_DATOS"
-        now = timezone.now()
         # Incluye sensores inactivos aún asignados, sin inventar mediciones.
         sensor_rows = []
         readings = TemperatureReading.objects.filter(route=route, recorded_at__lte=now).order_by("-recorded_at", "-id") if route else TemperatureReading.objects.none()
@@ -150,6 +153,7 @@ class TruckViewSet(CatalogViewSet):
                          "resolved_incidents": Incident.objects.filter(route__in=permitted_routes,
                              status=Incident.Status.RESOLVED).count() if can_view_history else None,
                          "sensors": sensor_rows, "checked_at": now,
+                         "preventive_warning": any(row["monitoring_ok"] and preventive_warning(row["temperature_c"], row["recorded_at"], now) for row in sensor_rows) and state not in ("ALERTA_CRITICA", "CADENA_ROTA"),
                          "thermal_state": state, "monitoring_detail": gaps[0]["detail"] if gaps else None,
                          "temperature_c": latest.temperature_c if latest else None,
                          "recorded_at": latest.recorded_at if latest else None})

@@ -7,9 +7,8 @@ from django.db.models import Q
 from django.utils import timezone
 from friotrack.security import validate_temperature
 from .models import TemperatureReading, Route, AuditEvent
-from .thermal import evaluate_route, notify_alert
 from accounts.permissions import can_operate_route, allowed
-from monitoring.models import SensorAssignment, Sensor
+from monitoring.models import SensorAssignment
 from monitoring.services import register_reading
 
 
@@ -48,10 +47,7 @@ def select_assignment(route, stamp, sensor_code=None):
         raise ValidationError("Indique sensor_code: hay más de un sensor asignado.")
     if matches:
         return matches[0]
-    if sensor_code or SensorAssignment.objects.filter(truck_id=route.truck_id).exists():
-        raise ValidationError("No existe asignación válida para la captura.")
-    # Compatibilidad con dispositivos anteriores sin catálogo: no inventar un sensor.
-    return None
+    raise ValidationError("No existe asignación válida para la captura; registre un sensor activo en el camión.")
 
 
 def ingest_reading(user, data):
@@ -83,20 +79,9 @@ def ingest_reading(user, data):
         assignment = select_assignment(route, dt, sensor_code)
         try:
             with transaction.atomic():
-                if assignment:
-                    register_reading(assignment_id=assignment.pk, route_id=route.pk, recorded_at=dt,
-                        temperature_c=val, source=TemperatureReading.Source.SIMULATED,
-                        gps_encrypted=encrypted, reading_id=uid, historical=True, actor=user)
-                else:
-                    route = Route.objects.select_for_update().get(pk=route.pk)
-                    captured_route(user, route.code, dt)
-                    if route.driver_id != user.pk or route.truck.code != str(data["truck_id"]):
-                        raise PermissionDenied("Ruta reasignada")
-                    TemperatureReading.objects.create(id=uid, route=route, truck=route.truck, driver=user,
-                        recorded_at=dt, temperature_c=val, gps_encrypted=encrypted)
-                    _, alerts = evaluate_route(route)
-                    for alert in alerts:
-                        transaction.on_commit(lambda a=alert: notify_alert(a))
+                register_reading(assignment_id=assignment.pk, route_id=route.pk, recorded_at=dt,
+                    temperature_c=val, source=TemperatureReading.Source.SIMULATED,
+                    gps_encrypted=encrypted, reading_id=uid, historical=True, actor=user)
         except IntegrityError as exc:
             raise ValidationError("Lectura duplicada; reintente con el mismo UUID original.") from exc
     return {"ack": str(uid), "created": True}

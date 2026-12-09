@@ -1,15 +1,14 @@
 """Datos simulados que reproducen los KPIs y el flujo del wireframe de la primera entrega."""
-from datetime import timedelta
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
 from django.core.management.base import BaseCommand, CommandError
 from django.conf import settings
 from django.utils import timezone
-from tracker.models import Truck, Route, Delivery, TemperatureReading, ThermalAlert
+from tracker.models import Truck, Route, Delivery
 
 
 class Command(BaseCommand):
-    help = "Crea 35 camiones ficticios, rutas, perfiles y un set de lecturas demostrativas."
+    help = "Crea 35 camiones ficticios, rutas y perfiles; use seed_monitoring para vincular sensores."
     def add_arguments(self, parser):
         parser.add_argument("--password", required=True, help="Contraseña inicial de los usuarios demo")
 
@@ -37,7 +36,6 @@ class Command(BaseCommand):
             ("Punta Arenas", -53.1638, -70.9171),
         ]
         today = timezone.localdate()
-        now = timezone.now()
         for n in range(1, 36):
             # Cada vehículo tiene conductor asignado; Hernán solo puede ver RUTA-12.
             if n == 12:
@@ -59,12 +57,6 @@ class Command(BaseCommand):
                 code=f"RUTA-{n:02d}", defaults={"name": "Ruta Sur #12" if n==12 else f"Ruta Austral #{n}",
                     "truck": truck, "driver": assigned_driver, "date": today, "is_active": True},
             )
-            if n in (8, 12, 19, 27, 31, 35):
-                sample = -14.8 if n == 8 else (-13.2 if n == 19 else (-19.8 if n==12 else -20.4))
-                # Fecha fija para estabilidad de los datos demo; no representa tiempo real.
-                if not TemperatureReading.objects.filter(route=route).exists():
-                    TemperatureReading.objects.create(route=route, truck=truck, driver=assigned_driver,
-                        recorded_at=now-timedelta(minutes=5), temperature_c=sample)
         focus = Route.objects.get(code="RUTA-12")
         stops = [
             ("Supermercado Austral", "Puerto Montt", "Entrega de productos del mar", 1, "ENTREGADO"),
@@ -75,18 +67,6 @@ class Command(BaseCommand):
             d, created = Delivery.objects.get_or_create(route=focus, priority=priority,
                defaults={"client": client, "address": address, "description": description,
                          "state": state, "client_email": "cliente@example.invalid"})
-        warning_route = Route.objects.get(code="RUTA-19")
-        if TemperatureReading.objects.filter(route=warning_route).count() == 1:
-            # Cuatro muestras anteriores más la quinta precargada => 20 minutos de exceso.
-            for minutes_ago in (25, 20, 15, 10):
-                TemperatureReading.objects.create(route=warning_route,
-                    truck=warning_route.truck, driver=warning_route.driver,
-                    recorded_at=now-timedelta(minutes=minutes_ago), temperature_c=-13.2)
-        first = TemperatureReading.objects.filter(route=warning_route).order_by("recorded_at").first()
-        last = TemperatureReading.objects.filter(route=warning_route).order_by("-recorded_at").first()
-        if first and last and (last.recorded_at-first.recorded_at).total_seconds() > 900:
-            ThermalAlert.objects.get_or_create(route=warning_route, kind="ALERTA_CRITICA",
-                started_at=first.recorded_at, defaults={"detected_at": last.recorded_at})
         self.stdout.write(self.style.SUCCESS("Datos demo creados: 35 camiones, 35 rutas, dashboard y ruta conductor"))
         self.stdout.write("Usuarios: gerencia / hernan. Contraseña: la que indicó en --password.")
-        self.stdout.write("Datos de ubicación/temperatura simulados; no se capturan sensores BLE reales.")
+        self.stdout.write("Ubicaciones simuladas; para lecturas use sensores asignados y simulate_thermal o simulate_live.")

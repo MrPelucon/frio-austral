@@ -34,10 +34,10 @@ export default function Monitor({initialTruck=''}){
     }catch{setSound(false);}
   }
   useEffect(()=>{
-    const key=sound&&['ALERTA_CRITICA','CADENA_ROTA'].includes(condition)?truck+':'+condition:'';
+    const key=sound&&(['ALERTA_CRITICA','CADENA_ROTA'].includes(condition)||d?.preventive_warning)?truck+':'+(d?.preventive_warning?'PREVENTIVO':condition):'';
     if(key&&key!==lastSignal.current)beep();
     lastSignal.current=key;
-  },[condition,truck,sound]);
+  },[condition,truck,sound,d?.preventive_warning]);
   useEffect(()=>()=>{audio.current?.close().catch(()=>{});},[]);
 
   function reload(){trucks.reload();q.reload();}
@@ -63,6 +63,7 @@ export default function Monitor({initialTruck=''}){
             <div><div className="temperature">{tempText(vehicle.temperature_c)}</div><Status value={condition}/></div>
           </div>
           {['ALERTA_CRITICA','CADENA_ROTA'].includes(condition)&&<p role="alert" className="notice error">Alerta térmica confirmada. Revise las incidencias y acciones correctivas.</p>}
+          {d.preventive_warning&&<p role="status" className="monitoring-info preventive-warning">Advertencia preventiva: un sensor vigente supera −15 °C. Revise la refrigeración. Aún no es una alerta crítica confirmada.</p>}
           <VehicleDetail vehicle={vehicle} snapshot={d}/>
           <div className="row-actions vehicle-detail-actions">
             {can('register_readings')&&<a className="button primary small" href="#readings">Registrar lectura</a>}

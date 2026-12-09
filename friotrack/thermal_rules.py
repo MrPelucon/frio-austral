@@ -123,3 +123,25 @@ def average_temperature(values):
     if not valid:
         raise ValueError("No hay lecturas para calcular el promedio.")
     return fsum(valid) / len(valid)
+
+
+def fresh_sample(stamp, now):
+    """Una lectura futura o de más de 10 minutos no acredita monitoreo."""
+    return 0 <= (now - stamp).total_seconds() <= MAX_GAP_SECONDS
+
+
+def recovery_from_latest(latest, required, boundary, now):
+    """Última lectura normal y vigente de TODOS los sensores requeridos."""
+    required = set(required)
+    if not required or not required.issubset(latest):
+        return None
+    rows = [latest[key] for key in required]
+    if any(stamp <= boundary or not normal(value) or not fresh_sample(stamp, now)
+           for stamp, value in rows):
+        return None
+    return max(stamp for stamp, _ in rows)
+
+
+def preventive_warning(value, stamp, now):
+    """Advertencia inmediata de exceso, independiente de la alerta confirmada."""
+    return value > LIMITS[0][1] and fresh_sample(stamp, now)

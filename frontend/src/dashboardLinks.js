@@ -1,6 +1,7 @@
 // Los accesos rápidos comparten los filtros reales de cada listado.
 export const dashboardCards = [
   {label:'Flota activa', key:'vehicles_total', page:'trucks', filter:{is_active:'true'}, tone:'fleet', permissions:['view_fleet']},
+  {label:'Con monitoreo vigente', key:'vehicles_monitored', page:'trucks', filter:{is_active:'true',monitoring:'current'}, tone:'fleet', permissions:['view_fleet']},
   {label:'Vehículos sin monitoreo', key:'vehicles_unmonitored', page:'trucks', filter:{is_active:'true',monitoring:'missing'}, tone:'unmonitored', permissions:['view_fleet']},
   {label:'Alertas activas', key:'active_alerts', page:'alerts', filter:{status:'ACTIVA'}, tone:'alerts', permissions:['view_fleet','view_all_routes','view_own_routes']},
   {label:'Incidencias abiertas', key:'active_incidents', page:'incidents', filter:{status:'ABIERTA'}, tone:'open', permissions:['view_all_routes','view_own_routes']},
@@ -19,9 +20,9 @@ export function parsePageLocation(hash) {
   if (page === 'trucks' && ['true','false'].includes(params.get('is_active'))) {
     filters.is_active = params.get('is_active');
   }
-  if (page === 'trucks' && params.get('monitoring') === 'missing') {
+  if (page === 'trucks' && ['missing','current'].includes(params.get('monitoring'))) {
     filters.is_active = 'true';
-    filters.monitoring = 'missing';
+    filters.monitoring = params.get('monitoring');
   }
   if (page === 'alerts' && ['ACTIVA','RECUPERADA','LEGACY','ALERTA_CRITICA','RUPTURA_CADENA'].includes(params.get('status'))) {
     filters.status = params.get('status');

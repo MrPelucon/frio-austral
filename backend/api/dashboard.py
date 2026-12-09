@@ -6,7 +6,6 @@ from rest_framework.response import Response
 from api.permissions import BusinessPermission
 from tracker.models import Truck, Route, TemperatureReading, ThermalAlert
 from incidents.models import Incident
-from monitoring.models import SensorAssignment
 from tracker.thermal import current_route_state
 from monitoring.availability import monitoring_gaps, active_monitoring_routes
 from accounts.permissions import visible_routes
@@ -34,8 +33,8 @@ class DashboardView(APIView):
         routes = Route.objects.select_related("driver", "truck").in_bulk(route_ids)
         for truck in trucks:
             route = routes.get(truck.current_route)
-            latest = TemperatureReading.objects.filter(route=route).order_by("-recorded_at", "-received_at", "-id").first() if route else None
-            state = current_route_state(route) if route else "SIN_DATOS"
+            latest = TemperatureReading.objects.filter(route=route, recorded_at__lte=now, assignment__ended_at__isnull=True, assignment__started_at__lte=now, assignment__sensor__status="ACTIVO").order_by("-recorded_at", "-received_at", "-id").first() if route else None
+            state = current_route_state(route, now=now) if route else "SIN_DATOS"
             if truck.pk in gaps and state == "NORMAL":
                 state = "SIN_DATOS"
             distribution[state] += 1
@@ -51,10 +50,9 @@ class DashboardView(APIView):
                           "recorded_at": latest.recorded_at if latest else None, "latitude": truck.latitude, "longitude": truck.longitude})
         return Response({
             "vehicles_total": len(trucks),
-            "vehicles_monitored": SensorAssignment.objects.filter(ended_at__isnull=True, sensor__status="ACTIVO",
-                truck__is_active=True).values("truck_id").distinct().count(),
+            "vehicles_monitored": sum(row["monitoring_ok"] for row in fleet),
             "active_alerts": ThermalAlert.objects.filter(route__in=allowed_routes, incident__active_slot=1, recovered_at__isnull=True).count(),
-            "vehicles_unmonitored": len(gaps),
+            "vehicles_unmonitored": sum(not row["monitoring_ok"] for row in fleet),
             "active_incidents": Incident.objects.filter(route__in=allowed_routes, active_slot=1).count(),
             "resolved_incidents": Incident.objects.filter(route__in=allowed_routes, status=Incident.Status.RESOLVED).count(),
             "thermal_distribution": distribution,

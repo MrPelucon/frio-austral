@@ -45,9 +45,9 @@ def resolve_incident(*, incident_id, actor):
         raise ValidationError("La incidencia debe estar en atención.")
     now = timezone.now()
     from tracker.thermal import recovery_timestamp
-    recovered = recovery_timestamp(incident.route, incident.started_at)
+    recovered = recovery_timestamp(incident.route, incident.started_at, now=now)
     if recovered is None or recovered > now:
-        raise ValidationError("No se ha acreditado recuperación de la temperatura normal.")
+        raise ValidationError("Se requieren mediciones normales vigentes (máximo 10 minutos) de todos los sensores activos asignados.")
     incident.status = Incident.Status.RESOLVED
     incident.recovered_at = recovered
     incident.resolved_at = now

@@ -50,7 +50,7 @@ class Incident(AuditedModel):
             if not self.pk or not self.actions.filter(kind="ACCION_CORRECTIVA").exists():
                 raise ValidationError("Se requiere una acción correctiva registrada.")
             from tracker.thermal import recovery_timestamp
-            if recovery_timestamp(self.route, self.started_at) != self.recovered_at:
+            if recovery_timestamp(self.route, self.started_at, now=self.resolved_at) != self.recovered_at:
                 raise ValidationError("La última medición debe acreditar recuperación del rango normal.")
         elif self.resolved_at or self.resolved_by_id:
             raise ValidationError("Solo una incidencia resuelta puede tener datos de cierre.")

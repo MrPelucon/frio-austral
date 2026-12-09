@@ -19,7 +19,7 @@ def monitoring_gaps(user, *, now=None, truck_id=None):
     now = now or timezone.now()
     routes = active_monitoring_routes(now)
     trucks = Truck.objects.filter(is_active=True)
-    if not (allowed(user, "view_fleet") or allowed(user, "view_all_routes")):
+    if not any(allowed(user, code) for code in ("view_fleet", "view_all_routes", "manage_fleet", "manage_monitoring")):
         routes = visible_routes(user, routes.filter(date=timezone.localdate(now)))
         trucks = trucks.filter(pk__in=routes.values("truck_id"))
     if truck_id is not None:
