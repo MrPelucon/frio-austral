@@ -27,7 +27,7 @@ Abra PowerShell en la carpeta del proyecto. Para cambiar de modo, detenga la dem
 | Iniciar con los archivos `.env` de una instalación anterior | `.\INICIAR.bat --existente` |
 | Iniciar la demo sin abrir una pestaña | `.\INICIAR.bat --sin-navegador` |
 
-El modo `--existente` requiere una base MySQL local ya configurada y migrada, más `backend/.env` y `frontend/.env`. En ese modo se utilizan los usuarios y contraseñas habituales. El doble clic normal siempre usa la demo.
+El modo `--existente` requiere una base MySQL o MariaDB local ya configurada y migrada, más `backend/.env` y `frontend/.env`. En ese modo se utilizan los usuarios y contraseñas habituales. El doble clic normal siempre usa la demo.
 
 ## Conexión a un servidor existente (fase 1)
 
