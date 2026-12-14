@@ -1,4 +1,6 @@
 """Configuración común de MySQL y MariaDB, sin dependencias de Django."""
+from scripts.database.secret_storage import resolve_password
+
 MYSQL_ENGINES = frozenset({"mysql", "mariadb"})
 
 
@@ -31,7 +33,7 @@ def mysql_configuration(config):
         "DB_ENGINE": engine,
         "DB_NAME": required_value(config, "DB_NAME"),
         "DB_USER": required_value(config, "DB_USER"),
-        "DB_PASSWORD": required_value(config, "DB_PASSWORD"),
+        "DB_PASSWORD": resolve_password(required_value(config, "DB_PASSWORD")),
         "DB_HOST": (config.get("DB_HOST") or "127.0.0.1").strip() or "127.0.0.1",
         "DB_PORT": parse_port(config.get("DB_PORT")),
         "DB_SSL_CA": (config.get("DB_SSL_CA") or "").strip(),
