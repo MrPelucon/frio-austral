@@ -48,6 +48,15 @@ No se cambian contraseñas existentes ni se cargan datos ficticios en este
 modo. Consulte la guía de instalación para los permisos administrativos,
 la seguridad y los límites del aprovisionamiento.
 
+### Diagnosticar errores de conexión
+
+Use `.\INICIAR.bat --diagnosticar demo` para la instancia privada o
+`.\INICIAR.bat --diagnosticar existente` para el servidor local configurado.
+El informe de solo lectura se guarda en
+`%LOCALAPPDATA%\FrioAustralTrack\diagnostico\ultimo.log` sin copiar líneas
+originales de MySQL ni credenciales. Consulte la guía de instalación para
+interpretar sus resultados.
+
 ## Archivos de entrega
 
 - docs/entrega/instalacion_windows.md — instalación completa, permisos de MySQL y solución de errores.
