@@ -6,6 +6,7 @@ from scripts.database.detector import (
     discover_installations, discover_endpoints, supported_version,
 )
 from scripts.database.configuration import parse_port
+from scripts.database.errors import format_sql_error, sql_code
 
 
 def configured_port(root):
@@ -51,8 +52,7 @@ def check_configured_connection(root):
     except ValueError as exc:
         print(f"[ERROR] {exc}")
     except MySQLdb.Error as exc:
-        code = exc.args[0] if exc.args and isinstance(exc.args[0], int) else "desconocido"
-        print(f"[ERROR] Conexión rechazada (código {code}). Revise host, puerto, usuario y permisos.")
+        print(format_sql_error(sql_code(exc)))
     return False
 
 
