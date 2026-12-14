@@ -7,7 +7,7 @@ def normalize_engine(value):
 
 
 def parse_port(value):
-    value = str(value or "3306")
+    value = str("3306" if value is None or value == "" else value)
     if not value.isascii() or not value.isdecimal() or not 1 <= int(value) <= 65535:
         raise ValueError("DB_PORT debe ser un puerto entre 1 y 65535.")
     return int(value)
