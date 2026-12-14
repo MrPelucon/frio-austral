@@ -29,6 +29,28 @@ Abra PowerShell en la carpeta del proyecto. Para cambiar de modo, detenga la dem
 
 El modo `--existente` requiere una base MySQL local ya configurada y migrada, más `backend/.env` y `frontend/.env`. En ese modo se utilizan los usuarios y contraseñas habituales. El doble clic normal siempre usa la demo.
 
+## Conexión a un servidor existente (fase 1)
+
+El modo normal de demostración conserva su instancia privada MySQL 8.4. Para
+utilizar un servidor MySQL o MariaDB de Laragon, XAMPP, Docker local o una
+instalación administrada con Workbench/HeidiSQL/phpMyAdmin:
+
+1. Inicie el servidor y verifique su puerto TCP. Django 5.2 requiere MySQL
+   8.0.11+ o MariaDB 10.5+; se recomienda una versión LTS mantenida.
+2. Prepare una base dedicada y una cuenta de aplicación con contraseña no vacía
+   y permisos sobre esa base. No use root como cuenta de Django.
+3. Configure los archivos backend/.env y frontend/.env a partir de sus ejemplos,
+   conservando las claves existentes de Django, MFA y firma.
+   Use DB_ENGINE=mysql o DB_ENGINE=mariadb, DB_HOST=127.0.0.1 y el DB_PORT real.
+4. Aplique las migraciones a la base dedicada antes de ejecutar
+   `.\INICIAR.bat --existente`. El lanzador comprueba las migraciones pendientes
+   en este modo y no carga los datos ficticios automáticamente.
+
+El aprovisionamiento administrativo automático de MariaDB y la detección de
+instalaciones son fases posteriores. En esta fase se admite la conexión a
+servidores previamente configurados; no se certifica aún la compatibilidad de
+todas las migraciones y funciones con cada versión.
+
 ## MFA y firma
 
 Para enrolar la cuenta de operaciones, cierre la demo y ejecute en una terminal privada:
