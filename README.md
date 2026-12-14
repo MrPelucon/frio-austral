@@ -16,10 +16,10 @@ La interfaz muestra fechas en hora de Santiago. Las tablas operativas y de lectu
 
 ## Inicio en Windows
 
-1. Tenga instalados **Python 3.12**, **Node.js 22.12 o posterior** con npm y **MySQL Community Server 8.4**. Clone el repositorio o extraiga el ZIP de GitHub.
-2. Abra la raíz del proyecto y haga doble clic en **INICIAR.bat**. La primera vez necesita Internet para instalar dependencias. El lanzador prepara MySQL, las tablas y la flota de demostración automáticamente.
-3. Cuando se abra la web, copie de la consola el usuario y la contraseña del rol que desee probar. Aparecen tres cuentas: `administrador`, `gerencia` y `hernan`. La web también está disponible en `http://127.0.0.1:5173/`.
-4. Presione **Enter** en la consola para cerrar. El siguiente doble clic recupera los datos y las contraseñas de esa misma cuenta de Windows.
+1. Instale **Python 3.12**, **Node.js 22.12 o posterior** con npm y un servidor MySQL/MariaDB compatible. MySQL Community Server 8.4 solo es obligatorio para la demo privada.
+2. Clone el repositorio o extraiga el ZIP. Abra la raíz y haga doble clic en **INICIAR.bat** para abrir el menú.
+3. Para un servidor existente, inícielo y seleccione la opción 3 (asistente de instalación); en ejecuciones posteriores use la opción 1. Para la demo original con las tres cuentas generadas automáticamente, seleccione la opción 7 o ejecute `.\INICIAR.bat --demo`.
+4. Cuando se abra la web en http://127.0.0.1:5173/, use las cuentas de la instalación elegida. Presione Enter para detener el sistema y regresar al menú; elija 0 para salir.
 
 Para ver la flota en movimiento, cierre el sistema y ejecute `.\INICIAR.bat --simular` desde PowerShell. Para ejecutar las pruebas y compilar la interfaz, use `.\INICIAR.bat --verificar`. La comprobación de las firmas de los PDF solo se ejecuta en la entrega local que incluye la carpeta `informe/`.
 
@@ -39,13 +39,15 @@ Con MySQL o MariaDB local iniciado y en versión compatible, ejecute:
 ```powershell
 .\INICIAR.bat --preparar
 .\INICIAR.bat --migrar
+.\INICIAR.bat --inicializar
 .\INICIAR.bat --existente
 ```
 
 El primer comando configura la cuenta SQL y el esquema dedicado previa
 autorización; el segundo aplica las migraciones previa confirmación.
-No se cambian contraseñas existentes ni se cargan datos ficticios en este
-modo. Consulte la guía de instalación para los permisos administrativos,
+El tercero inicializa de forma opcional las cuentas y roles de una base nueva
+(y permite solicitar datos ficticios). El último inicia el sistema. No se
+cambian contraseñas existentes ni se cargan datos ficticios automáticamente. Consulte la guía de instalación para los permisos administrativos,
 la seguridad y los límites del aprovisionamiento.
 
 ### Diagnosticar errores de conexión
