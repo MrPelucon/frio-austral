@@ -99,9 +99,12 @@ def verify():
 def run():
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--menu", action="store_true", help="Abrir el menú interactivo de inicio.")
+    mode.add_argument("--demo", action="store_true", help="Iniciar la demo privada MySQL 8.4.")
+    mode.add_argument("--inicializar", action="store_true", help="Inicializar roles y cuentas en una base local nueva.")
     mode.add_argument("--diagnosticar", nargs="?", const="demo", choices=("demo", "existente"),
                       help="Diagnóstico de solo lectura de la demo o del servidor local configurado.")
-    mode.add_argument("--preparar", action="store_true", help="Configurar y aprovisionar una base MySQL/MariaDB local.")
+    mode.add_argument("--preparar", "--configurar", action="store_true", help="Configurar y aprovisionar una base MySQL/MariaDB local.")
     mode.add_argument("--migrar", action="store_true", help="Aplicar migraciones en la base local configurada, previa confirmación.")
     mode.add_argument("--detectar", action="store_true", help="Detectar instalaciones y servidores locales sin modificarlos.")
     mode.add_argument("--verificar", action="store_true", help="Ejecutar las pruebas y compilar React.")
@@ -112,7 +115,15 @@ def run():
     parser.add_argument("--sin-navegador", action="store_true", help="Iniciar sin abrir otra pestaña.")
     parser.add_argument("--puerto", action="append", default=[], metavar="PUERTO", help="Puerto TCP adicional para --detectar; se puede repetir.")
     parser.add_argument("--comprobar-configuracion", action="store_true", help="Con --detectar, probar las credenciales del backend/.env local.")
+    parser.add_argument("--ayuda", action="help", help="Mostrar ayuda.")
     args = parser.parse_args()
+    if args.menu and (args.sin_navegador or args.puerto or args.comprobar_configuracion):
+        parser.error("--menu no admite modificadores de otras opciones.")
+    if args.menu or len(sys.argv) == 1:
+        if not sys.stdin.isatty():
+            parser.error("El menú requiere una consola interactiva. Use --existente o --demo explícitamente.")
+        from scripts.launcher_menu import run_menu
+        sys.exit(run_menu(ROOT))
     if (args.puerto or args.comprobar_configuracion) and not args.detectar:
         parser.error("--puerto y --comprobar-configuracion requieren --detectar.")
     if args.diagnosticar:
@@ -151,12 +162,15 @@ def run():
             install_python_dependencies()
             module = "scripts.local_setup" if args.preparar else "scripts.database.migration_cli"
             sys.exit(subprocess.run([sys.executable, "-m", module], cwd=ROOT).returncode)
-        install_dependencies()
+        if args.inicializar:
+            install_python_dependencies()
+        else:
+            install_dependencies()
         import django
         from django.core.management import call_command
         from scripts.demo_mysql import running_mysql, find_server
         print("[2/3] Preparando MySQL…", flush=True)
-        if args.existente:
+        if args.existente or args.inicializar:
             from scripts.local_setup import effective_backend_config, check_frontend
             from scripts.local_policy import validate_local
             validate_local(effective_backend_config())
@@ -171,8 +185,16 @@ def run():
             sys.path.insert(0, str(ROOT / "backend"))
             os.environ.setdefault("DJANGO_SETTINGS_MODULE", "core.settings")
             django.setup()
-            if args.existente:
-                call_command("migrate", check_unapplied=True, interactive=False, verbosity=0)
+            if args.existente or args.inicializar:
+                try:
+                    call_command("migrate", check_unapplied=True, interactive=False, verbosity=0)
+                except SystemExit as exc:
+                    if exc.code:
+                        raise RuntimeError("Hay migraciones pendientes. Ejecute INICIAR.bat --migrar antes de iniciar o inicializar.") from exc
+                    raise
+                if args.inicializar:
+                    call_command("bootstrap_local")
+                    return
                 banner = lambda: print("Instalación existente: ingresa con tus credenciales habituales.")
             else:
                 from accounts.management.commands.bootstrap_local import is_empty, initialize_accounts
