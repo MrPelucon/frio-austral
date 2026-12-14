@@ -51,6 +51,41 @@ instalaciones son fases posteriores. En esta fase se admite la conexión a
 servidores previamente configurados; no se certifica aún la compatibilidad de
 todas las migraciones y funciones con cada versión.
 
+## Detección de servidores (fase 2)
+
+Desde PowerShell, en la raíz del proyecto:
+
+```powershell
+.\INICIAR.bat --detectar
+.\INICIAR.bat --detectar --puerto 3310
+.\INICIAR.bat --detectar --comprobar-configuracion
+```
+El inventario busca ejecutables de servidor y cliente en PATH, servicios
+registrados en Windows y rutas habituales de MySQL, MariaDB, Laragon, XAMPP y
+WampServer. También consulta 127.0.0.1 en los puertos 3306, 3307 y 3308, y el
+puerto configurado si puede leerlo. Para puertos personalizados, repita
+--puerto con cada valor. No explora otros equipos ni inicia servicios.
+
+Un puerto TCP abierto no demuestra que sea MySQL: si recibe un saludo válido,
+se muestra el motor y la versión anunciada. La comprobación del mínimo
+(MySQL 8.0.11 o MariaDB 10.5) no garantiza la compatibilidad de todas las
+funciones. No se envían credenciales durante el inventario.
+
+La opción --comprobar-configuracion requiere las dependencias Python
+instaladas en el entorno del lanzador y un backend/.env válido. Prueba
+exclusivamente la conexión local de la cuenta de aplicación configurada;
+no prueba contraseñas alternativas, no crea bases y no aplica migraciones.
+Devuelve un código de salida distinto de cero si falla. El inventario solo
+requiere Python y puede utilizarse antes de instalar MySQL o Node.js.
+
+Workbench, HeidiSQL y phpMyAdmin son herramientas administrativas: el
+detector identifica el servidor real, no presupone su existencia por tener
+una interfaz instalada. Un contenedor Docker local se detecta si publica
+el puerto clásico en loopback. Las instalaciones personalizadas que no
+estén en PATH ni registradas como servicio pueden comprobarse por puerto.
+
+El modo normal de inicio no cambia en esta fase.
+
 ## MFA y firma
 
 Para enrolar la cuenta de operaciones, cierre la demo y ejecute en una terminal privada:
