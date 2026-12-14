@@ -186,7 +186,12 @@ def run():
             os.environ.setdefault("DJANGO_SETTINGS_MODULE", "core.settings")
             django.setup()
             if args.existente or args.inicializar:
-                call_command("migrate", check_unapplied=True, interactive=False, verbosity=0)
+                try:
+                    call_command("migrate", check_unapplied=True, interactive=False, verbosity=0)
+                except SystemExit as exc:
+                    if exc.code:
+                        raise RuntimeError("Hay migraciones pendientes. Ejecute INICIAR.bat --migrar antes de iniciar o inicializar.") from exc
+                    raise
                 if args.inicializar:
                     call_command("bootstrap_local")
                     return
