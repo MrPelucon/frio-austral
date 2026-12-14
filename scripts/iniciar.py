@@ -93,13 +93,26 @@ def verify():
 def run():
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--detectar", action="store_true", help="Detectar instalaciones y servidores locales sin modificarlos.")
     mode.add_argument("--verificar", action="store_true", help="Ejecutar las pruebas y compilar React.")
     mode.add_argument("--simular", action="store_true", help="Iniciar con simulación de la flota.")
     mode.add_argument("--existente", action="store_true", help="Iniciar usando los .env de la instalación anterior.")
     mode.add_argument("--django", nargs=argparse.REMAINDER, metavar="COMANDO", help="Ejecutar manage.py en la demo.")
     mode.add_argument("--offline", nargs=argparse.REMAINDER, metavar="COMANDO", help="Usar el cliente de campo.")
     parser.add_argument("--sin-navegador", action="store_true", help="Iniciar sin abrir otra pestaña.")
+    parser.add_argument("--puerto", action="append", default=[], metavar="PUERTO", help="Puerto TCP adicional para --detectar; se puede repetir.")
+    parser.add_argument("--comprobar-configuracion", action="store_true", help="Con --detectar, probar las credenciales del backend/.env local.")
     args = parser.parse_args()
+    if (args.puerto or args.comprobar_configuracion) and not args.detectar:
+        parser.error("--puerto y --comprobar-configuracion requieren --detectar.")
+    if args.detectar:
+        from scripts.database.configuration import parse_port
+        from scripts.database.discovery_cli import report
+        try:
+            ports = [parse_port(port) for port in args.puerto]
+        except ValueError as exc:
+            parser.error(str(exc))
+        sys.exit(report(ROOT, ports, args.comprobar_configuracion))
     if os.name != "nt":
         raise RuntimeError("INICIAR.bat está diseñado para Windows.")
     if args.offline is not None:
