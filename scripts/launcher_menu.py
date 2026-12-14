@@ -14,6 +14,7 @@ OPTIONS = (
     ("8", "Ejecutar pruebas de la demo privada"),
     ("9", "Inicializar usuarios y roles de una base nueva"),
     ("10", "Simular flota en la demo privada"),
+    ("11", "Administrar perfiles de conexión protegidos"),
     ("0", "Salir"),
 )
 
@@ -93,6 +94,8 @@ def run_menu(root, invoke=None, read=input, write=print):
                 result = invoke(["--inicializar"])
             elif choice == "10":
                 result = invoke(["--simular"])
+            elif choice == "11":
+                result = invoke(["--perfiles"])
             else:
                 write("Opción no válida.")
                 continue

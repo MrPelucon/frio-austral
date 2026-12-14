@@ -199,6 +199,7 @@ siguen operando en la demo privada).
 | 8 | Ejecutar pruebas de la demo privada. |
 | 9 | Inicializar administrador y roles en una base nueva. |
 | 10 | Simular flota en la demo privada. |
+| 11 | Administrar perfiles locales de conexión. |
 | 0 | Salir. |
 
 El asistente ejecuta cada etapa por separado, se detiene ante un fallo y
@@ -215,6 +216,64 @@ cuentas existentes. Si ya hay datos, conserva la instalación.
 
 Para ver ayuda use --ayuda o --help. El modo demo privado sigue siendo
 independiente y requiere MySQL 8.4.
+
+## Persistencia y seguridad (fase 6)
+
+Las nuevas configuraciones generadas por --preparar en Windows guardan
+DB_PASSWORD con el prefijo dpapi:v1: y cifrado DPAPI de alcance de usuario.
+Django y el instalador descifran el valor al conectar. Los .env antiguos
+siguen funcionando. Para proteger la contraseña SQL de un archivo existente:
+
+```powershell
+.\INICIAR.bat --perfiles proteger
+```
+
+La operación pide confirmación y sustituye solo DB_PASSWORD, sin cambiar
+la contraseña del servidor. No garantiza el borrado forense de copias
+anteriores. Si se ha compartido la contraseña, considere rotarla
+manualmente en el servidor y actualizar la configuración.
+
+Para guardar, listar y restaurar configuraciones completas del backend:
+
+```powershell
+.\INICIAR.bat --perfiles guardar laragon
+.\INICIAR.bat --perfiles listar
+.\INICIAR.bat --perfiles restaurar laragon
+.\INICIAR.bat --diagnosticar existente
+.\INICIAR.bat --existente
+```
+
+También puede seleccionar la opción 11 del menú. Los perfiles son copias
+cifradas de backend/.env, identificadas por la ruta de esta copia del
+proyecto. Se guardan en
+%LOCALAPPDATA%\FrioAustralTrack\instalaciones\<identificador>\perfiles.
+No se sobrescribe un perfil por nombre. La restauración requiere
+confirmación, valida el perfil, conserva el archivo anterior en un
+respaldo cifrado y reemplaza el archivo de forma atómica. No inicia ni
+modifica servidores, ni comprueba credenciales automáticamente: ejecute
+el diagnóstico después de restaurar. Para guardar una configuración
+distinta, primero respalde la actual, prepare manualmente el archivo
+backend/.env de la otra instalación (con sus propias claves Django, MFA
+y firma), compruebe la conexión y guárdelo con otro nombre.
+
+La protección de DB_PASSWORD no cifra las otras variables del .env activo
+(por ejemplo, DJANGO_SECRET_KEY, MFA_ENCRYPTION_KEY o claves SMTP).
+Los perfiles cifrados sí protegen el contenido completo del archivo
+respaldado. No son copias de seguridad de la base, de la clave PEM de
+firma, de archivos CA, de frontend/.env ni de otros datos referenciados.
+Conserve esas copias por separado. No comparta el .env ni use el prefijo
+DPAPI en otros sistemas; DPAPI depende de la cuenta y entorno de Windows.
+Si restaura un perfil antiguo con DB_PASSWORD en texto plano, use
+--perfiles proteger nuevamente. No se guardan las credenciales
+administrativas introducidas por getpass.
+
+El lanzador usa un bloqueo por copia del proyecto, además del bloqueo de
+la demo, para impedir operaciones simultáneas de preparación, restauración,
+migración y arranque desde esta copia. No bloquea herramientas externas
+ni otras copias que utilicen el mismo servidor. Si el puerto reservado
+de la demo está ocupado, se detiene antes de iniciar MySQL. Cierre
+el servicio en conflicto y repita; no se borran datos ni se cambia de
+servidor automáticamente. Use los diagnósticos de la fase 4 ante un fallo.
 
 ## MFA y firma
 

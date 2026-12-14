@@ -40,7 +40,7 @@ def exclusive(directory):
         try:
             msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
         except OSError as exc:
-            raise RuntimeError("La demo ya está abierta. Use su ventana o ciérrela antes de volver a iniciar.") from exc
+            raise RuntimeError("Otra operación de Frío Austral está activa. Cierre su ventana antes de continuar.") from exc
         try:
             yield
         finally:

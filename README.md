@@ -59,6 +59,17 @@ El informe de solo lectura se guarda en
 originales de MySQL ni credenciales. Consulte la guía de instalación para
 interpretar sus resultados.
 
+### Perfiles y credenciales locales
+
+En Windows use la opción 11 del menú o `.\INICIAR.bat --perfiles`.
+Puede proteger DB_PASSWORD en un .env existente con
+`--perfiles proteger`, guardar un perfil con `--perfiles guardar laragon`,
+listar con `--perfiles listar` y restaurar con `--perfiles restaurar laragon`.
+La restauración solicita confirmación y conserva un respaldo cifrado.
+Las nuevas configuraciones protegen la contraseña SQL con DPAPI.
+Los perfiles no sustituyen el respaldo de bases ni de claves de firma;
+consulte la guía de instalación para los límites y recuperación.
+
 ## Archivos de entrega
 
 - docs/entrega/instalacion_windows.md — instalación completa, permisos de MySQL y solución de errores.

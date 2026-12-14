@@ -99,6 +99,7 @@ def verify():
 def run():
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--perfiles", nargs="*", metavar="ACCION", help="Administrar perfiles cifrados de conexión local.")
     mode.add_argument("--menu", action="store_true", help="Abrir el menú interactivo de inicio.")
     mode.add_argument("--demo", action="store_true", help="Iniciar la demo privada MySQL 8.4.")
     mode.add_argument("--inicializar", action="store_true", help="Inicializar roles y cuentas en una base local nueva.")
@@ -157,7 +158,13 @@ def run():
                      Path(os.environ["LOCALAPPDATA"]) / "FrioAustralTrack" / "demo-v1").resolve()
     if directory.is_relative_to(ROOT):
         raise RuntimeError("El directorio privado de la demo debe estar fuera del proyecto.")
-    with exclusive(directory):
+    from scripts.database.profiles import private_home
+    # Bloqueo por copia del proyecto, independiente de FRIOTRACK_DEMO_HOME.
+    with exclusive(private_home(ROOT)), exclusive(directory):
+        if args.perfiles is not None:
+            install_python_dependencies()
+            from scripts.database.profile_cli import run as profile_command
+            sys.exit(profile_command(ROOT, args.perfiles))
         if args.preparar or args.migrar:
             install_python_dependencies()
             module = "scripts.local_setup" if args.preparar else "scripts.database.migration_cli"
