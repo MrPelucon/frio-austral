@@ -127,6 +127,53 @@ el proceso tras corregir el error, sin eliminar datos ni restablecer cuentas.
 privado continúa requiriendo MySQL 8.4. No se admite el aprovisionamiento
 automático remoto ni de versiones inferiores al mínimo de Django 5.2.
 
+## Diagnóstico y errores (fase 4)
+
+Para diagnosticar el fallo del doble clic normal (demo privada MySQL 8.4):
+
+```powershell
+.\INICIAR.bat --diagnosticar
+.\INICIAR.bat --diagnosticar demo
+```
+
+Para una instalación local con MySQL o MariaDB previamente configurada:
+
+```powershell
+.\INICIAR.bat --diagnosticar existente
+```
+
+El diagnóstico no instala dependencias, no inicia ni detiene servicios, no
+aplica migraciones y no modifica bases ni contraseñas. Comprueba componentes
+Python y localización de Node.js/npm; en el modo existente comprueba la
+configuración local, la CA si se configuró, el puerto, la autenticación,
+la versión del servidor y el acceso de lectura al historial Django.
+No verifica todos los permisos de escritura ni las migraciones pendientes.
+En modo demo, inspecciona los ejecutables localizados, marcadores y archivos
+privados y resume patrones de error de los últimos 64 KiB de mysql.log.
+Es un análisis histórico, no prueba que el servidor esté actualmente activo
+ni verifica la integridad del perfil ni autentica con él.
+
+El informe se guarda en %LOCALAPPDATA%\FrioAustralTrack\diagnostico\ultimo.log
+y reemplaza el anterior. Solo incluye mensajes predefinidos, no contraseñas,
+consultas SQL, nombres de usuario ni líneas originales del registro MySQL.
+El diagnóstico devuelve 1 si detecta errores y 0 si no los detecta (los
+avisos no son una garantía de funcionamiento).
+
+| Código SQL | Acción |
+|---|---|
+| 1045 / 1698 | Revise credenciales y host autorizado; no restablezca cuentas automáticamente. |
+| 1044 / 1142 | Revise permisos del usuario dedicado. |
+| 1049 | Revise DB_NAME o prepare un esquema nuevo con --preparar. |
+| 2002 / 2003 | Inicie el servicio y revise el puerto mediante --detectar. |
+| 1193 / 1273 | Revise compatibilidad del motor, variables y collation. |
+| 2026 / 3159 | Revise certificado, CA y TLS sin desactivar la verificación. |
+| 1146 | Revise el esquema y las migraciones, previa copia de seguridad. |
+
+Los errores del lanzador ahora muestran el último código SQL disponible de
+la demo y recomendaciones, sin volcar el mensaje original del servidor.
+Los registros originales de MySQL y de servicios son independientes del
+informe y pueden contener información sensible: no los comparta sin revisar.
+
 ## MFA y firma
 
 Para enrolar la cuenta de operaciones, cierre la demo y ejecute en una terminal privada:
