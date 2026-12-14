@@ -3,8 +3,8 @@ Evaluación Sumativa N.º 4 de Ingeniería de Software
 Equipo Alvarez, Rojas y Morales — revisión de las diez observaciones del docente
 
 1. Clona el repositorio o extrae el ZIP de GitHub en una carpeta nueva.
-2. Abre la raíz del proyecto y ejecuta INICIAR.bat. Se necesitan Python, Node.js con npm y MySQL Community Server 8.4. El primer inicio descarga dependencias.
-3. Usa las cuentas de demostración que muestra la consola. Presiona Enter en la consola para cerrar la aplicación.
+2. Abre la raíz del proyecto y ejecuta INICIAR.bat. Para la demostración original selecciona la opción 7 (demo privada MySQL 8.4). También puedes ejecutar INICIAR.bat --demo. Se necesitan Python, Node.js con npm y MySQL Community Server 8.4 para este modo. El primer inicio descarga dependencias.
+3. Usa las cuentas de demostración que muestra la consola. Presiona Enter para detener la aplicación y 0 para salir del menú. Si deseas usar MySQL o MariaDB existente, inicia ese servidor y selecciona la opción 3 del menú; sigue la guía de instalación.
 
 Para la demostración
 • En el dashboard, selecciona En ruta. Con la flota inicial verás 18 camiones. Usa Siguiente para avanzar y Atrás para regresar.
