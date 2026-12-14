@@ -2,10 +2,11 @@
 
 ## Primer inicio
 
-1. Instale Python 3.12, Node.js 22.12 o posterior con npm y MySQL Community Server 8.4. Si instaló MySQL en una carpeta personalizada, agregue la carpeta `bin` que contiene `mysqld.exe` al PATH.
-2. Extraiga el ZIP completo en una carpeta donde pueda escribir. Abra la carpeta `Frio-Austral-Track` y haga doble clic en **INICIAR.bat**. La primera vez necesita conexión para instalar las dependencias de Python y React.
-3. Espere a que se abra el navegador. La ventana de inicio muestra la dirección `http://127.0.0.1:5173/` y una tabla con los tres usuarios y sus contraseñas. Elija el rol que desea demostrar. Mantenga la consola abierta durante el uso.
-4. Para terminar, vuelva a esa consola y presione **Enter**. Para retomar el trabajo, haga doble clic en el mismo archivo. Los datos y las contraseñas se conservan bajo el mismo usuario de Windows.
+1. Instale Python 3.12 y Node.js 22.12 o posterior con npm. Elija un servidor MySQL o MariaDB compatible (MySQL 8.0.11+ o MariaDB 10.5+). MySQL Community Server 8.4 es obligatorio únicamente para la demo privada.
+2. Extraiga el ZIP completo en una carpeta donde pueda escribir. Abra la raíz del proyecto y haga doble clic en **INICIAR.bat**. Se abrirá el menú. La primera instalación necesita conexión para descargar dependencias.
+3. Para usar Laragon, XAMPP, WampServer, Docker local o un servidor instalado aparte, inicie su servidor y seleccione **3. Asistente de instalación MySQL/MariaDB**. Siga las confirmaciones para preparar la base, migrar e inicializar las cuentas si la base está vacía. En siguientes ejecuciones use **1. Iniciar sistema con servidor existente**.
+4. Para la demostración original, elija **7. Iniciar demo privada MySQL 8.4**. La consola mostrará sus tres cuentas y contraseñas cuando esté lista. La web se abre en http://127.0.0.1:5173/.
+5. Mantenga la consola abierta. Presione Enter para detener el sistema y regresar al menú; elija 0 para salir. Las bases de datos y configuraciones se conservan.
 
 | Rol | Usuario | Qué puede mostrar |
 |---|---|---|
@@ -21,17 +22,21 @@ Abra PowerShell en la carpeta del proyecto. Para cambiar de modo, detenga la dem
 
 | Acción | Comando |
 |---|---|
+| Abrir el menú interactivo | `.\INICIAR.bat --menu` |
+| Iniciar la demo privada directamente | `.\INICIAR.bat --demo` |
+| Inicializar cuentas y roles de una base nueva | `.\INICIAR.bat --inicializar` |
+| Preparar configuración y permisos (alias de --preparar) | `.\INICIAR.bat --configurar` |
 | Abrir el sistema y simular movimiento y temperatura | `.\INICIAR.bat --simular` |
 | Ejecutar las pruebas, compilar React y comprobar los PDF firmados del ZIP | `.\INICIAR.bat --verificar` |
 | Revisar el estado del cliente offline | `.\INICIAR.bat --offline estado` |
 | Iniciar con los archivos `.env` de una instalación anterior | `.\INICIAR.bat --existente` |
 | Iniciar la demo sin abrir una pestaña | `.\INICIAR.bat --sin-navegador` |
 
-El modo `--existente` requiere una base MySQL o MariaDB local ya configurada y migrada, más `backend/.env` y `frontend/.env`. En ese modo se utilizan los usuarios y contraseñas habituales. El doble clic normal siempre usa la demo.
+El modo `--existente` requiere una base MySQL o MariaDB local ya configurada y migrada, más `backend/.env` y `frontend/.env`. En ese modo se utilizan los usuarios y contraseñas habituales. El doble clic normal abre el menú. Para el comportamiento anterior use --demo.
 
 ## Conexión a un servidor existente (fase 1)
 
-El modo normal de demostración conserva su instancia privada MySQL 8.4. Para
+El modo explícito --demo conserva su instancia privada MySQL 8.4. Para
 utilizar un servidor MySQL o MariaDB de Laragon, XAMPP, Docker local o una
 instalación administrada con Workbench/HeidiSQL/phpMyAdmin:
 
@@ -83,7 +88,7 @@ una interfaz instalada. Un contenedor Docker local se detecta si publica
 el puerto clásico en loopback. Las instalaciones personalizadas que no
 estén en PATH ni registradas como servicio pueden comprobarse por puerto.
 
-El modo normal de inicio no cambia en esta fase.
+La fase 5 integra el inventario en el menú y el asistente de inicio.
 
 ## Preparar MySQL o MariaDB existente (fase 3)
 
@@ -129,7 +134,7 @@ automático remoto ni de versiones inferiores al mínimo de Django 5.2.
 
 ## Diagnóstico y errores (fase 4)
 
-Para diagnosticar el fallo del doble clic normal (demo privada MySQL 8.4):
+Para diagnosticar un fallo de la demo privada MySQL 8.4:
 
 ```powershell
 .\INICIAR.bat --diagnosticar
@@ -173,6 +178,43 @@ Los errores del lanzador ahora muestran el último código SQL disponible de
 la demo y recomendaciones, sin volcar el mensaje original del servidor.
 Los registros originales de MySQL y de servicios son independientes del
 informe y pueden contener información sensible: no los comparta sin revisar.
+
+## Menú interactivo y asistente (fase 5)
+
+El menú es el comportamiento por defecto en una consola interactiva. Para
+automatización, use --existente o --demo explícitamente; no se selecciona
+ningún servidor implícitamente. Los comandos anteriores siguen disponibles,
+incluidos --simular, --verificar, --django y --offline (los primeros tres
+siguen operando en la demo privada).
+
+| Opción | Función |
+|---|---|
+| 1 | Iniciar con los archivos .env existentes; si faltan, ofrece el asistente. |
+| 2 | Detectar instalaciones y puertos. |
+| 3 | Asistente: detectar, preparar, migrar, inicializar opcionalmente e iniciar. |
+| 4 | Preparar configuración, base y permisos. |
+| 5 | Aplicar migraciones previa confirmación. |
+| 6 | Diagnosticar servidor existente o demo privada. |
+| 7 | Iniciar demo privada MySQL 8.4. |
+| 8 | Ejecutar pruebas de la demo privada. |
+| 9 | Inicializar administrador y roles en una base nueva. |
+| 10 | Simular flota en la demo privada. |
+| 0 | Salir. |
+
+El asistente ejecuta cada etapa por separado, se detiene ante un fallo y
+devuelve el control al menú. No cambia automáticamente a otra base ni
+sobrescribe archivos .env existentes. El usuario elige el motor y puerto
+en el configurador; no se inicia un servicio externo automáticamente.
+
+--inicializar utiliza el comando Django bootstrap_local con la configuración
+existente. Requiere una base migrada y los archivos .env locales. Solo
+inicializa una base vacía según las comprobaciones del comando, pide una
+contraseña para el administrador de negocio y ofrece datos de prueba
+opcionales. No concede privilegios de superusuario Django ni cambia
+cuentas existentes. Si ya hay datos, conserva la instalación.
+
+Para ver ayuda use --ayuda o --help. El modo demo privado sigue siendo
+independiente y requiere MySQL 8.4.
 
 ## MFA y firma
 
