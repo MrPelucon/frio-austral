@@ -46,10 +46,9 @@ instalación administrada con Workbench/HeidiSQL/phpMyAdmin:
    `.\INICIAR.bat --existente`. El lanzador comprueba las migraciones pendientes
    en este modo y no carga los datos ficticios automáticamente.
 
-El aprovisionamiento administrativo automático de MariaDB y la detección de
-instalaciones son fases posteriores. En esta fase se admite la conexión a
-servidores previamente configurados; no se certifica aún la compatibilidad de
-todas las migraciones y funciones con cada versión.
+La detección y el aprovisionamiento local también están disponibles mediante los
+comandos de las fases 2 y 3 descritos a continuación. Todavía no se certifica
+la compatibilidad de todas las migraciones y funciones con cada versión.
 
 ## Detección de servidores (fase 2)
 
@@ -85,6 +84,48 @@ el puerto clásico en loopback. Las instalaciones personalizadas que no
 estén en PATH ni registradas como servicio pueden comprobarse por puerto.
 
 El modo normal de inicio no cambia en esta fase.
+
+## Preparar MySQL o MariaDB existente (fase 3)
+
+Encienda el servidor desde su instalador, XAMPP, Laragon, WampServer o Docker local.
+Desde PowerShell:
+
+```powershell
+.\INICIAR.bat --detectar
+.\INICIAR.bat --preparar
+.\INICIAR.bat --migrar
+.\INICIAR.bat --existente
+```
+
+--preparar instala las dependencias Python si faltan, pide los parámetros
+de aplicación si no existe backend/.env, y conserva los archivos .env
+existentes. Si la conexión indica que faltan permisos, cuenta o esquema,
+solicita autorización y credenciales administrativas mediante getpass.
+En XAMPP/Laragon una cuenta administrativa local puede tener clave vacía;
+la cuenta de aplicación debe tener una contraseña no vacía y no puede ser root.
+
+El motor se identifica en el servidor autenticado. Se crean esquemas nuevos
+con utf8mb4 y utf8mb4_unicode_ci; no se altera la collation de los esquemas
+existentes. Se conceden permisos solo sobre el esquema indicado y, si se
+autoriza, sobre el esquema test_ correspondiente. No se otorgan privilegios
+globales ni GRANT OPTION, ni se cambian claves de cuentas existentes.
+La cuenta SQL debe ser local (localhost o 127.0.0.1). Si existe una cuenta
+pero la contraseña es incorrecta, se detiene el aprovisionamiento.
+La cuenta administrativa necesita los permisos de creación y GRANT, y
+acceso a mysql.user para comprobar si existe una cuenta al fallar el acceso.
+Los permisos de prueba no se conceden automáticamente si el esquema ya existe.
+
+--migrar comprueba la conexión, versión y destino, rechaza bases no vacías
+sin historial Django y pide confirmación antes de aplicar migraciones.
+Realice una copia de seguridad si usa una base existente. No carga datos
+demo ni crea cuentas de aplicación de Django. Use el procedimiento habitual
+de gestión de usuarios para una instalación nueva. Las operaciones DDL
+pueden quedar parcialmente aplicadas si el servidor falla; revise y repita
+el proceso tras corregir el error, sin eliminar datos ni restablecer cuentas.
+
+--preparar y --migrar no necesitan Node.js; el inicio web sí. El modo demo
+privado continúa requiriendo MySQL 8.4. No se admite el aprovisionamiento
+automático remoto ni de versiones inferiores al mínimo de Django 5.2.
 
 ## MFA y firma
 
