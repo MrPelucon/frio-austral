@@ -12,6 +12,25 @@ ROOT = Path(__file__).resolve().parents[1]
 WEB = ROOT / "frontend"
 
 
+def install_if_changed(stamp, inputs, command, cwd, version, ready):
+    hashed = hashlib.sha256(version.encode())
+    for path in inputs:
+        hashed.update(path.read_bytes())
+    expected = hashed.hexdigest()
+    if ready and stamp.is_file() and stamp.read_text(encoding="ascii") == expected:
+        return
+    subprocess.run(command, cwd=cwd, check=True)
+    stamp.write_text(expected, encoding="ascii")
+
+def install_python_dependencies():
+    if sys.version_info < (3, 10):
+        raise RuntimeError("Se requiere Python 3.10 o posterior. Se recomienda Python 3.12.")
+    requirements = ROOT / "backend/requirements.txt"
+    install_if_changed(Path(sys.prefix) / ".frio-python", [requirements],
+                       [sys.executable, "-m", "pip", "install", "--quiet", "--disable-pip-version-check",
+                        "-r", str(requirements)], ROOT, sys.version, True)
+
+
 def install_dependencies():
     if sys.version_info < (3, 10):
         raise RuntimeError("Se requiere Python 3.10 o posterior. Se recomienda Python 3.12.")
@@ -22,20 +41,7 @@ def install_dependencies():
     if tuple(map(int, version.split(".")[:2])) < (22, 12):
         raise RuntimeError("Se requiere Node.js 22.12 o posterior.")
 
-    def install_if_changed(stamp, inputs, command, cwd, version, ready):
-        hashed = hashlib.sha256(version.encode())
-        for path in inputs:
-            hashed.update(path.read_bytes())
-        expected = hashed.hexdigest()
-        if ready and stamp.is_file() and stamp.read_text(encoding="ascii") == expected:
-            return
-        subprocess.run(command, cwd=cwd, check=True)
-        stamp.write_text(expected, encoding="ascii")
-
-    requirements = ROOT / "backend/requirements.txt"
-    install_if_changed(Path(sys.prefix) / ".frio-python", [requirements],
-                       [sys.executable, "-m", "pip", "install", "--quiet", "--disable-pip-version-check",
-                        "-r", str(requirements)], ROOT, sys.version, True)
+    install_python_dependencies()
     node_modules = WEB / "node_modules"
     install_if_changed(node_modules / ".frio-node", [WEB / "package.json", WEB / "package-lock.json"],
                        [npm, "ci", "--no-audit", "--no-fund", "--loglevel=error"], WEB, version,
@@ -93,6 +99,8 @@ def verify():
 def run():
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--preparar", action="store_true", help="Configurar y aprovisionar una base MySQL/MariaDB local.")
+    mode.add_argument("--migrar", action="store_true", help="Aplicar migraciones en la base local configurada, previa confirmación.")
     mode.add_argument("--detectar", action="store_true", help="Detectar instalaciones y servidores locales sin modificarlos.")
     mode.add_argument("--verificar", action="store_true", help="Ejecutar las pruebas y compilar React.")
     mode.add_argument("--simular", action="store_true", help="Iniciar con simulación de la flota.")
@@ -134,6 +142,10 @@ def run():
     if directory.is_relative_to(ROOT):
         raise RuntimeError("El directorio privado de la demo debe estar fuera del proyecto.")
     with exclusive(directory):
+        if args.preparar or args.migrar:
+            install_python_dependencies()
+            module = "scripts.local_setup" if args.preparar else "scripts.database.migration_cli"
+            sys.exit(subprocess.run([sys.executable, "-m", module], cwd=ROOT).returncode)
         install_dependencies()
         import django
         from django.core.management import call_command
