@@ -4,6 +4,8 @@ from pathlib import Path
 import os
 import secrets
 import sys
+from scripts.database.configuration import mysql_configuration, parse_port
+from scripts.database.connection import connect_application, connect_server, server_version
 from scripts.local_policy import safe_identifier, render_env, write_new, grant_pattern, validate_local, validate_frontend
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -21,21 +23,23 @@ def read_config(path):
 
 
 def new_env(path):
-    print("Configuracion inicial MySQL local. No se guardara la clave de root.")
+    print("Configuracion inicial MySQL/MariaDB local. No se guardara la clave de root.")
+    engine = (input("Motor [mysql/mariadb, por defecto mysql]: ").strip().lower() or "mysql")
+    if engine not in {"mysql", "mariadb"}:
+        raise ValueError("Seleccione mysql o mariadb.")
     database = safe_identifier(input("Base de datos [frio_austral]: ").strip() or "frio_austral")
     user = safe_identifier(input("Usuario de aplicacion [frio_app]: ").strip() or "frio_app")
     if len(database) > 43 or len(user) > 32:
         raise ValueError("Base: maximo 43 caracteres; usuario MySQL: maximo 32.")
     port = input("Puerto MySQL [3306]: ").strip() or "3306"
-    if not port.isascii() or not port.isdecimal() or not 1 <= int(port) <= 65535:
-        raise ValueError("Puerto MySQL invalido.")
+    port = str(parse_port(port))
     password = getpass("Clave MySQL de aplicacion (Enter para generar una aleatoria): ")
     if password:
         if len(password) < 12 or password.strip() != password or password != getpass("Repita la clave MySQL de aplicacion: "):
             raise ValueError("Use al menos 12 caracteres, sin espacios iniciales/finales, y confirme la clave.")
     else:
         password = secrets.token_urlsafe(32) + "Aa1!"
-    updates = {"DJANGO_SECRET_KEY": secrets.token_urlsafe(64), "DB_ENGINE": "mysql",
+    updates = {"DJANGO_SECRET_KEY": secrets.token_urlsafe(64), "DB_ENGINE": engine,
                "DB_NAME": database, "DB_USER": user, "DB_PASSWORD": password,
                "DB_HOST": "127.0.0.1", "DB_PORT": port}
     from friotrack.certificate_signing import generate_private_key_file
@@ -58,21 +62,13 @@ def new_env(path):
 
 
 def connect(config, database=True):
-    import MySQLdb
-    options = dict(host=config.get("DB_HOST") or "127.0.0.1",
-                   port=int(config.get("DB_PORT") or 3306), user=config["DB_USER"],
-                   passwd=config["DB_PASSWORD"], connect_timeout=5, charset="utf8mb4")
-    if database:
-        options["db"] = config["DB_NAME"]
-    if config.get("DB_SSL_CA"):
-        options["ssl"] = {"ca": config["DB_SSL_CA"]}
-    return MySQLdb.connect(**options)
+    return connect_application(config, database=database)
 
 
 def provision_local(config, tests_only=False):
     """Accion opt-in de administrador. No altera contrasenas de cuentas existentes."""
-    import MySQLdb
-    if config.get("DB_HOST", "127.0.0.1") not in {"localhost", "127.0.0.1"}:
+    config = mysql_configuration(config)
+    if config["DB_HOST"] not in {"localhost", "127.0.0.1"}:
         raise ValueError("El aprovisionamiento automatico solo admite MySQL local.")
     db = safe_identifier(config["DB_NAME"])
     user = safe_identifier(config["DB_USER"])
@@ -83,11 +79,15 @@ def provision_local(config, tests_only=False):
     # cuando partial_revokes esta desactivado (modo MySQL habitual).
     admin_name = input("Usuario administrador MySQL [root]: ").strip() or "root"
     admin_password = getpass("Contrasena administrativa MySQL (no se guarda): ")
-    connection = MySQLdb.connect(host=config.get("DB_HOST") or "127.0.0.1",
-        port=int(config.get("DB_PORT") or 3306), user=admin_name, passwd=admin_password,
-        connect_timeout=5, charset="utf8mb4")
+    connection = connect_server(host=config["DB_HOST"], port=config["DB_PORT"],
+                                user=admin_name, password=admin_password,
+                                ssl_ca=config["DB_SSL_CA"])
     del admin_password
     try:
+        engine, _ = server_version(connection)
+        if engine == "mariadb":
+            raise ValueError("El aprovisionamiento automatico de MariaDB corresponde a la fase 3. "
+                             "Prepare la base y el usuario con su administrador SQL y vuelva a ejecutar SETUP.")
         with connection.cursor() as cur:
             if not tests_only:
                 cur.execute("CREATE DATABASE IF NOT EXISTS " + chr(96) + db + chr(96)
