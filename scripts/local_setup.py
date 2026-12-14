@@ -9,6 +9,7 @@ from scripts.database.connection import connect_application, connect_server, ser
 from scripts.database.detector import supported_version
 from scripts.database.provisioning import checked_configuration, provision
 from scripts.database.errors import format_sql_error, sql_code
+from scripts.database.secret_storage import seal_password
 from scripts.local_policy import safe_identifier, render_env, write_new, validate_local, validate_frontend
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -42,6 +43,8 @@ def new_env(path):
             raise ValueError("Use al menos 12 caracteres, sin espacios iniciales/finales, y confirme la clave.")
     else:
         password = secrets.token_urlsafe(32) + "Aa1!"
+    if os.name == "nt":
+        password = seal_password(password)
     updates = {"DJANGO_SECRET_KEY": secrets.token_urlsafe(64), "DB_ENGINE": engine,
                "DB_NAME": database, "DB_USER": user, "DB_PASSWORD": password,
                "DB_HOST": "127.0.0.1", "DB_PORT": port}
