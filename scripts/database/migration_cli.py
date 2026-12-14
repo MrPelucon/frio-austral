@@ -2,7 +2,7 @@
 import subprocess
 import sys
 
-from scripts.database.provisioning import check_migration_target
+from scripts.database.provisioning import check_migration_target, checked_configuration
 from scripts.local_policy import validate_local
 from scripts.local_setup import ROOT, effective_backend_config, yes
 
@@ -10,6 +10,7 @@ from scripts.local_setup import ROOT, effective_backend_config, yes
 def run():
     config = effective_backend_config()
     validate_local(config)
+    config = checked_configuration(config)
     engine, version = check_migration_target(config)
     print(f"Destino: {config['DB_HOST']}:{config['DB_PORT']} / {config['DB_NAME']}")
     print(f"Motor: {engine} {version}")
