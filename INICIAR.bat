@@ -23,12 +23,14 @@ where python >nul 2>&1
 if errorlevel 1 goto missing
 python -u -m scripts.arranque_windows %*
 :result
-if not errorlevel 1 exit /b 0
+set "RESULT=%ERRORLEVEL%"
+if "%RESULT%"=="0" exit /b 0
 goto error
 :missing
+set "RESULT=1"
 echo Instale Python 3.12 con el lanzador py o habilite Python en PATH.
 :error
 echo.
-echo Revise el mensaje anterior y vuelva a abrir INICIAR.bat.
+echo Revise el mensaje anterior. Puede ejecutar INICIAR.bat --diagnosticar demo o existente.
 pause
-exit /b 1
+exit /b %RESULT%
