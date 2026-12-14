@@ -32,6 +32,22 @@ cuenta local configurada en backend/.env (requiere dependencias instaladas).
 El inventario no modifica servidores ni datos. Consulte la guía de
 instalación para el alcance y los requisitos.
 
+### Preparar un servidor existente
+
+Con MySQL o MariaDB local iniciado y en versión compatible, ejecute:
+
+```powershell
+.\INICIAR.bat --preparar
+.\INICIAR.bat --migrar
+.\INICIAR.bat --existente
+```
+
+El primer comando configura la cuenta SQL y el esquema dedicado previa
+autorización; el segundo aplica las migraciones previa confirmación.
+No se cambian contraseñas existentes ni se cargan datos ficticios en este
+modo. Consulte la guía de instalación para los permisos administrativos,
+la seguridad y los límites del aprovisionamiento.
+
 ## Archivos de entrega
 
 - docs/entrega/instalacion_windows.md — instalación completa, permisos de MySQL y solución de errores.
