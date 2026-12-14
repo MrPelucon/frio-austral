@@ -21,7 +21,7 @@ def run(root, answers, failures=()):
 @pytest.mark.parametrize("choice,expected", [
     ("2", ["--detectar"]), ("4", ["--preparar"]), ("5", ["--migrar"]),
     ("7", ["--demo"]), ("8", ["--verificar"]), ("9", ["--inicializar"]),
-    ("10", ["--simular"]),
+    ("10", ["--simular"]), ("11", ["--perfiles"]),
 ])
 def test_direct_options(tmp_path, choice, expected):
     calls, _ = run(tmp_path, [choice, "0"])
