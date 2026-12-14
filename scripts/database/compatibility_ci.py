@@ -5,14 +5,16 @@ import subprocess
 import sys
 import time
 
-from scripts.database.connection import connect_application, connect_server, server_version
-from scripts.database.detector import probe_port
-from scripts.database.provisioning import check_migration_target, provision
+from pathlib import Path
 
 
 def configuration():
-    if os.environ.get("GITHUB_ACTIONS") != "true" or os.environ.get("FRIO_SQL_CI") != "1":
+    if (os.environ.get("GITHUB_ACTIONS") != "true"
+            or os.environ.get("RUNNER_ENVIRONMENT") != "github-hosted"
+            or os.environ.get("FRIO_SQL_CI") != "1"):
         raise RuntimeError("Ejecute solo en el contenedor desechable de GitHub Actions.")
+    if Path("backend/.env").exists():
+        raise RuntimeError("No se admite un backend/.env existente en CI.")
     if os.environ.get("FRIO_CI_ENGINE") not in {"mysql", "mariadb"}:
         raise RuntimeError("Motor de CI no válido.")
     return {
@@ -28,6 +30,7 @@ def configuration():
 
 def admin_connection(config):
     import MySQLdb
+    from scripts.database.connection import connect_server
     for attempt in range(90):
         try:
             return connect_server(host=config["DB_HOST"], port=config["DB_PORT"],
@@ -40,6 +43,9 @@ def admin_connection(config):
 
 def exercise_sql(admin, config):
     import MySQLdb
+    from scripts.database.connection import connect_application, server_version
+    from scripts.database.detector import probe_port
+    from scripts.database.provisioning import check_migration_target, provision
     engine, version = server_version(admin)
     assert engine == config["DB_ENGINE"], "Motor real distinto al esperado"
     greeting = probe_port(config["DB_PORT"], timeout=3)
@@ -83,14 +89,19 @@ def exercise_sql(admin, config):
     print("OK: detector, aprovisionamiento repetible, collation, contraseña y alcance de permisos.", flush=True)
 
 
-def exercise_django(config):
+def django_environment(config):
     # Solo la cuenta dedicada entra al proceso Django; no se hereda la clave administrativa.
     env = {key: val for key, val in os.environ.items()
-           if key != "FRIO_CI_ADMIN_PASSWORD" and not key.startswith(("DB_", "DJANGO_", "MFA_", "FRIOTRACK_"))}
+           if key not in {"FRIO_CI_ADMIN_PASSWORD", "ROOT_TEST_PASSWORD"} and not key.startswith(("DB_", "DJANGO_", "MFA_", "FRIOTRACK_"))}
     env.update(config, DJANGO_DEBUG="1", DJANGO_SECRET_KEY=secrets.token_urlsafe(64),
                MFA_ENCRYPTION_KEY=secrets.token_urlsafe(48),
                DJANGO_ALLOWED_HOSTS="localhost,127.0.0.1,testserver",
                CORS_ALLOWED_ORIGINS="http://127.0.0.1:5173", DJANGO_SETTINGS_MODULE="core.settings")
+    return env
+
+
+def exercise_django(config):
+    env = django_environment(config)
     for args in (
         ["check"],
         ["migrate", "--noinput"],
