@@ -1,15 +1,27 @@
 # Frío-Austral Track
 
-Aplicación de monitoreo térmico de flota. Entrega del 9 de diciembre de 2026. En la carpeta informe/ del ZIP se incluyen las versiones PDF y Word del informe institucional.
+Aplicación de monitoreo térmico de flota para la Evaluación Sumativa N.º 4. El [plan de pruebas](docs/is4/plan_y_resultados.html) reúne los 20 casos de aceptación. Consulta los [resultados de la última verificación](docs/is4/pedidos/), los [diagramas UML](uml/is4/) y la [guía de demostración](LEEME.txt). El equipo conserva el informe en Word y PDF en la entrega local.
+
+## Pedidos y productos
+
+El menú del panel abre **Pedidos y productos** con la misma sesión. El administrador puede registrar pedidos con varios productos y kilos por producto. El chofer consulta los despachos asignados a sus rutas. Las pruebas de esta integración están en `docs/is4/pedidos`.
+
+## Revisión del docente
+
+El anexo final del informe explica los diez puntos y la carpeta `docs/is4/revision/` conserva los resultados y capturas. En el dashboard, selecciona un estado de la flota para abrir sus camiones. En **Monitoreo → CAM-12**, mira la carga por destinatario. En **Choferes**, consulta el contacto y la ruta. Desde **Sensores** puedes editar el dispositivo y abrir su historial.
+
+En **Seguridad y MFA**, una persona autenticada puede configurar una aplicación compatible con TOTP y confirmar el primer código. En **Olvidé mi contraseña**, el enlace de un solo uso dura 30 minutos. En la demo, los correos de las tres cuentas principales son `administrador@demo.invalid`, `gerencia@demo.invalid` y `hernan@demo.invalid` si no se ha configurado otra dirección. El buzón se encuentra en `%LOCALAPPDATA%\FrioAustralTrack\demo-v1\correo-demo`. Abre el último mensaje como texto y copia el enlace en el navegador. Un despliegue con SMTP configurado envía el mensaje al correo registrado. La recuperación conserva MFA.
+
+La interfaz muestra fechas en hora de Santiago. Las tablas operativas y de lecturas muestran diez filas por página. Una demo de un día anterior agrega, si corresponde, una ruta de muestra para Hernán al iniciar en otro día y conserva los despachos previos.
 
 ## Inicio en Windows
 
-1. Tenga instalados **Python 3.12**, **Node.js 22.12 o posterior** con npm y **MySQL Community Server 8.4**. Extraiga el ZIP completo.
-2. Abra la carpeta `Frio-Austral-Track` y haga doble clic en **INICIAR.bat**. La primera vez necesita Internet para instalar dependencias. El lanzador prepara MySQL, las tablas y la flota de demostración automáticamente.
+1. Tenga instalados **Python 3.12**, **Node.js 22.12 o posterior** con npm y **MySQL Community Server 8.4**. Clone el repositorio o extraiga el ZIP de GitHub.
+2. Abra la raíz del proyecto y haga doble clic en **INICIAR.bat**. La primera vez necesita Internet para instalar dependencias. El lanzador prepara MySQL, las tablas y la flota de demostración automáticamente.
 3. Cuando se abra la web, copie de la consola el usuario y la contraseña del rol que desee probar. Aparecen tres cuentas: `administrador`, `gerencia` y `hernan`. La web también está disponible en `http://127.0.0.1:5173/`.
 4. Presione **Enter** en la consola para cerrar. El siguiente doble clic recupera los datos y las contraseñas de esa misma cuenta de Windows.
 
-Para ver la flota en movimiento, cierre el sistema y ejecute `.\INICIAR.bat --simular` desde PowerShell. Para reproducir las pruebas y comprobar las firmas de los PDF del ZIP, ejecute `.\INICIAR.bat --verificar`.
+Para ver la flota en movimiento, cierre el sistema y ejecute `.\INICIAR.bat --simular` desde PowerShell. Para ejecutar las pruebas y compilar la interfaz, use `.\INICIAR.bat --verificar`. La comprobación de las firmas de los PDF solo se ejecuta en la entrega local que incluye la carpeta `informe/`.
 
 ## Archivos de entrega
 
@@ -26,6 +38,6 @@ Los ejemplos de configuración están en backend/.env.example y frontend/.env.ex
 
 Para reproducir la comprobación de TLS 1.3 en el equipo local, desde un entorno Python con las dependencias de backend/requirements.txt ejecutar `python -m qa.verificar_tls_local`.
 
-## Verificación de la entrega integrada
+## Antecedente del 9 de diciembre de 2026
 
 Las suites aprobaron 254 pruebas en total. El recorrido en Edge y MySQL cubrió la reconexión, ambas cuotas de ingreso, el segundo factor y la descarga de un certificado de seis lecturas con firma digital embebida. El informe de 17 páginas incluye el UML completo en el anexo y también está firmado. Vea las [evidencias y el verificador Ed25519](docs/qa/resultados.md). La [guía de instalación](docs/entrega/instalacion_windows.md) explica cómo enrolar su cuenta y habilitar la firma en una instalación anterior. El [diseño AWS](docs/architecture/cloud.md) y el [diagrama completo](uml/despliegue.png) acompañan al prototipo local.

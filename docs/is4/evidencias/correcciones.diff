@@ -1,0 +1,123 @@
+--- a/backend/tracker/views.py
++++ b/backend/tracker/views.py
+@@ -12,6 +12,7 @@
+ from django.http import (FileResponse, HttpResponse, HttpResponseBadRequest,
+                          HttpResponseNotAllowed, JsonResponse)
+ from django.shortcuts import get_object_or_404, redirect, render
++from django.urls import reverse
+ from django.utils import timezone
+ from django.views.decorators.csrf import csrf_exempt
+ from django.views.decorators.http import require_GET, require_POST
+@@ -37,7 +38,7 @@
+     """Combina estado de flota persistido y última muestra recibida; nunca inventa lectura."""
+     trucks = list(Truck.objects.all().order_by("code"))
+     last = {}
+-    for row in TemperatureReading.objects.select_related("truck").order_by("-recorded_at", "-received_at"):
++    for row in TemperatureReading.objects.select_related("route__truck").order_by("-recorded_at", "-received_at"):
+         if row.truck_id not in last:
+             last[row.truck_id] = row
+     output = []
+@@ -45,8 +46,10 @@
+         reading = last.get(truck.pk)
+         temperature = reading.temperature_c if reading else None
+         severity = "sin_datos"
+-        if temperature is not None:
+-            severity = "critica" if temperature > -15 else ("fuera_meta" if temperature > -18 or temperature < -22 else "optima")
++        if reading:
++            state = current_route_state(reading.route)
++            severity = {"NORMAL": "optima", "PRECAUCION": "fuera_meta",
++                        "ALERTA_CRITICA": "critica", "CADENA_ROTA": "critica"}.get(state, "sin_datos")
+         output.append({
+             "code": truck.code, "plate": truck.plate, "city": truck.city,
+             "state": truck.state, "state_label": truck.get_state_display(),
+@@ -119,6 +122,8 @@
+     return render(request, "tracker/driver.html", {
+         "routes": routes, "route": route, "deliveries": deliveries,
+         "latest": latest, "thermal_state": current_state,
++        "assignments": route.truck.sensor_assignments.filter(ended_at__isnull=True,
++            started_at__lte=timezone.now(), sensor__status="ACTIVO").select_related("sensor").order_by("sensor__code") if route else [],
+     })
+ 
+ 
+@@ -133,16 +138,17 @@
+         temp = validate_temperature(float(request.POST.get("temperature_c", "")))
+     except (ValueError, TypeError):
+         messages.error(request, "Temperatura inválida")
+-        return redirect("driver_home")
++        return redirect(reverse("driver_home", query={"ruta": route.code}))
+     try:
+         ingest_reading(request.user, {"id": str(uuid.uuid4()), "route_id": route.code,
+             "truck_id": route.truck.code, "driver_id": request.user.username,
+-            "timestamp_utc": timezone.now().isoformat(), "temperature_c": temp})
++            "timestamp_utc": timezone.now().isoformat(), "temperature_c": temp,
++            "sensor_code": request.POST.get("sensor_code") or None})
+     except ValidationError as exc:
+         messages.error(request, "; ".join(exc.messages))
+-        return redirect("driver_home")
++        return redirect(reverse("driver_home", query={"ruta": route.code}))
+     messages.success(request, f"Lectura manual {temp:.1f} °C registrada para {route.code}")
+-    return redirect("driver_home")
++    return redirect(reverse("driver_home", query={"ruta": route.code}))
+ 
+ 
+ @login_required
+@@ -157,7 +163,7 @@
+         return HttpResponseBadRequest("Acción no válida")
+     if delivery.state in ("ENTREGADO", "RECHAZADO"):
+         messages.warning(request, "La entrega ya fue cerrada")
+-        return redirect("driver_home")
++        return redirect(reverse("driver_home", query={"ruta": delivery.route.code}))
+     upload = request.FILES.get("evidence")
+     note = request.POST.get("note", "").strip()[:1800]
+     if action == "ENTREGADO":
+@@ -165,16 +171,16 @@
+             validate_evidence(upload)
+         except ValidationError as err:
+             messages.error(request, "; ".join(err.messages))
+-            return redirect("driver_home")
++            return redirect(reverse("driver_home", query={"ruta": delivery.route.code}))
+     elif not note:
+         messages.error(request, "Debe indicar el motivo del rechazo")
+-        return redirect("driver_home")
++        return redirect(reverse("driver_home", query={"ruta": delivery.route.code}))
+     if upload:
+         try:
+             validate_evidence(upload)
+         except ValidationError as err:
+             messages.error(request, "; ".join(err.messages))
+-            return redirect("driver_home")
++            return redirect(reverse("driver_home", query={"ruta": delivery.route.code}))
+         delivery.evidence = upload
+     delivery.state, delivery.note, delivery.completed_at = action, note, timezone.now()
+     delivery.save()
+@@ -199,7 +205,7 @@
+             try: msg.send(fail_silently=False)
+             except Exception:
+                 messages.warning(request, "Entrega guardada, pero el correo no pudo enviarse; revise la configuración SMTP")
+-    return redirect("driver_home")
++    return redirect(reverse("driver_home", query={"ruta": delivery.route.code}))
+ 
+ 
+ @login_required
+--- a/backend/templates/tracker/driver.html
++++ b/backend/templates/tracker/driver.html
+@@ -35,6 +35,11 @@
+     <h2>Registrar lectura manual de prueba</h2>
+     <form action="{% url 'record_reading' %}" method="post" class="reading-form">
+       {% csrf_token %}<input type="hidden" name="route_id" value="{{ route.code }}">
++      <label for="sensor_code">Sensor asignado</label>
++      <select name="sensor_code" id="sensor_code" required>
++        {% for a in assignments %}<option value="{{ a.sensor.code }}">{{ a.sensor.code }}</option>
++        {% empty %}<option value="">Sin sensor activo</option>{% endfor %}
++      </select>
+       <label for="temperature_c">Temperatura (°C)</label>
+       <input type="number" min="-100" max="80" step="0.1" name="temperature_c" id="temperature_c" value="-19.8" required>
+       <button type="submit" class="action-btn primary">Registrar en servidor</button>
+@@ -47,6 +52,7 @@
+     <article class="driver-stop {% if delivery.state == 'ENTREGADO' %}completed{% elif delivery.state == 'EN_RUTA' %}current{% endif %}">
+       <div class="stop-heading"><strong>[#{{ delivery.priority }}] {{ delivery.client }}</strong><span class="status-chip">{{ delivery.get_state_display }}</span></div>
+       <p>{{ delivery.address }}</p>
++      {% if delivery.lines.all %}<ul>{% for line in delivery.lines.all %}<li>{{ line.get_product_display }} · {{ line.kg }} kg</li>{% endfor %}</ul>{% endif %}
+       {% if delivery.description %}<p>{{ delivery.description }}</p>{% endif %}
+       {% if delivery.note %}<p class="note">Observación: {{ delivery.note }}</p>{% endif %}
+       {% if delivery.state == 'ENTREGADO' or delivery.state == 'RECHAZADO' %}

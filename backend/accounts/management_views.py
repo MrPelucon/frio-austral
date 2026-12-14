@@ -54,6 +54,9 @@ class UserCreateSerializer(serializers.Serializer):
 
 
 class UserPatchSerializer(serializers.Serializer):
+    first_name = serializers.CharField(max_length=150, required=False, allow_blank=True)
+    last_name = serializers.CharField(max_length=150, required=False, allow_blank=True)
+    email = serializers.EmailField(required=False, allow_blank=True)
     is_active = serializers.BooleanField(required=False)
     role_ids = serializers.ListField(child=serializers.IntegerField(min_value=1), max_length=20, required=False)
 
@@ -174,6 +177,11 @@ class UserDetailView(ManagedView):
         data = serializer.validated_data
         if "role_ids" in data:
             user.groups.set(selected_groups(data["role_ids"]))
+        fields = [key for key in ("first_name", "last_name", "email") if key in data]
+        for key in fields:
+            setattr(user, key, data[key])
+        if fields:
+            user.save(update_fields=fields)
         if "is_active" in data:
             user.is_active = data["is_active"]
             user.save(update_fields=["is_active"])

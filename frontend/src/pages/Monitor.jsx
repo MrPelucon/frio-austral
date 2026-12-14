@@ -3,7 +3,7 @@ import {useAuth} from '../auth/AuthContext.jsx';
 import {PageTitle,Status,Message,useCatalog,useQuery,Field,Select,options,tempText} from '../components/ui.jsx';
 import SensorAssignmentPanel from '../components/SensorAssignmentPanel.jsx';
 import FleetMap from '../components/FleetMap.jsx';
-import VehicleDetail,{VehicleSensors} from '../components/VehicleDetail.jsx';
+import VehicleDetail,{VehicleSensors,Cargo} from '../components/VehicleDetail.jsx';
 import {monitorSnapshot} from '../fleetSelection.js';
 
 export default function Monitor({initialTruck=''}){
@@ -73,7 +73,8 @@ export default function Monitor({initialTruck=''}){
         </section>
         <FleetMap fleet={[vehicle]} selectedId={truck}/>
       </div>
-      <VehicleSensors snapshot={d} onManage={can('manage_monitoring')?()=>setManageTruck(vehicle.id):null}/>
+      {can('view_all_routes','view_own_routes','manage_fleet')&&<Cargo key={truck} truck={truck}/>}
+      <VehicleSensors showHistory={can('view_all_routes','view_own_routes')} snapshot={d} onManage={can('manage_monitoring')?()=>setManageTruck(vehicle.id):null}/>
       {can('manage_monitoring')&&manageTruck===vehicle.id&&<SensorAssignmentPanel key={vehicle.id} truck={vehicle} onClose={()=>setManageTruck(null)}/>}
       <p className="muted">Posición registrada o simulada. No implica GPS o BLE físico.</p>
     </>}

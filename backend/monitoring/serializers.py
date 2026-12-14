@@ -74,6 +74,7 @@ class CloseInput(serializers.Serializer):
 
 
 class ReadingSerializer(serializers.ModelSerializer):
+    sensor_code = serializers.CharField(source="assignment.sensor.code", read_only=True, default=None)
     sensor = serializers.IntegerField(source="assignment.sensor_id", read_only=True, default=None)
     truck_code = serializers.CharField(source="truck.code", read_only=True)
     thermal_state = serializers.SerializerMethodField()
@@ -84,7 +85,7 @@ class ReadingSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = TemperatureReading
-        fields = ("id", "route", "truck", "truck_code", "driver", "assignment", "sensor", "source",
+        fields = ("id", "route", "truck", "truck_code", "driver", "assignment", "sensor", "sensor_code", "source",
                   "recorded_at", "received_at", "temperature_c", "thermal_state")
         read_only_fields = fields
 
@@ -122,6 +123,7 @@ class ReadingInput(serializers.Serializer):
 class AlertSerializer(serializers.ModelSerializer):
     truck = serializers.IntegerField(source="route.truck_id", read_only=True)
     truck_code = serializers.CharField(source="route.truck.code", read_only=True)
+    sensor_code = serializers.CharField(source="assignment.sensor.code", read_only=True, default=None)
     sensor = serializers.IntegerField(source="assignment.sensor_id", read_only=True, default=None)
     status = serializers.SerializerMethodField()
 
@@ -132,7 +134,7 @@ class AlertSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = ThermalAlert
-        fields = ("id", "route", "truck", "truck_code", "incident", "assignment", "sensor", "kind", "started_at", "detected_at", "notified_at", "recovered_at", "status")
+        fields = ("id", "route", "truck", "truck_code", "incident", "assignment", "sensor", "sensor_code", "kind", "started_at", "detected_at", "notified_at", "recovered_at", "status")
         read_only_fields = fields
 
 

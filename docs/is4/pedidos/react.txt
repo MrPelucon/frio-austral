@@ -1,0 +1,49 @@
+
+> frio-austral-track@0.5.0 test
+> node --test
+
+✔ five KPI cards with the requested filters (1.5385ms)
+✔ each quick link round trips its filter (0.3789ms)
+✔ regular sidebar link clears filters (0.1035ms)
+✔ unrecognized or invalid hash parameters are ignored (0.0996ms)
+✔ missing monitoring always targets active vehicles (0.1078ms)
+✔ monitoring gaps are not a filter in the thermal alerts page (0.0662ms)
+✔ notification links preserve the selected vehicle (0.0963ms)
+✔ branch link filters trucks without changing dashboard quick links (0.0815ms)
+✔ select by stable id, independent of list order (2.0176ms)
+✔ selected map shows only the chosen vehicle (0.7786ms)
+✔ position remains linked to current selected vehicle after refresh (0.174ms)
+✔ absent, malformed or out of bounds coordinates are never plotted (0.1282ms)
+✔ catalog and incident links retain selected id (0.3418ms)
+✔ new dashboard and catalog links open the monitor (0.1398ms)
+✔ monitor snapshot rejects stale, mismatched or failed queries (0.173ms)
+✔ inactive or unavailable monitoring does not become a positive state (0.0859ms)
+✔ only critical events create a toast (2.4163ms)
+✔ polling and reload do not announce the same critical event twice (0.3851ms)
+✔ a new thermal event is announced independently (0.1234ms)
+✔ reading is idempotent and separate from alert resolution (0.1196ms)
+✔ recovered monitoring gap disappears and can recur unread (0.1123ms)
+✔ invalid storage falls back safely (0.1998ms)
+✔ links target the correct filtered module and reject invalid ids (0.1754ms)
+✔ la fecha de ruta conserva su día de calendario (0.5723ms)
+✔ horario de Chile en verano e invierno con conversión de ida y vuelta (0.4826ms)
+✔ la ficha de termómetro conserva id y los estados conservan el filtro (0.6828ms)
+✔ focus and refresh share an in-flight profile request (1.0362ms)
+✔ profile from an older session cannot replace a newer one (0.2357ms)
+✔ logout invalidates a pending profile response (0.1185ms)
+✔ transient failure permits a later profile update (0.2134ms)
+✔ cleanup aborts a request and discards late failures (0.1568ms)
+✔ extracts session ID without using claims for permissions (1.6046ms)
+✔ refresh stays within the same session (0.2008ms)
+✔ retry only one 401 in the current session (0.1171ms)
+✔ roles do not determine frontend permissions (0.1184ms)
+✔ custom driver permissions show only authorized pages (0.1559ms)
+✔ anonymous users have no navigation (0.3626ms)
+ℹ tests 37
+ℹ suites 0
+ℹ pass 37
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 144.9848

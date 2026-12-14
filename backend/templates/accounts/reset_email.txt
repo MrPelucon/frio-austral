@@ -1,0 +1,6 @@
+Recibimos una solicitud para cambiar la contraseña de tu cuenta {{ user.get_username }} en Frío-Austral Track.
+
+Abre este enlace durante los próximos 30 minutos:
+{{ protocol }}://{{ domain }}{% url 'recovery_confirm' uidb64=uid token=token %}
+
+Si no solicitaste el cambio, puedes ignorar este mensaje.

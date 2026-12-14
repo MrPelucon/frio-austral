@@ -48,6 +48,7 @@ class DashboardView(APIView):
                           "monitoring_ok": truck.pk not in gaps,
                           "thermal_state": state, "temperature_c": latest.temperature_c if latest else None,
                           "route_id": route.pk if route else None, "driver": route.driver.get_username() if route else None,
+                          "driver_name": (route.driver.get_full_name() or route.driver.get_username()) if route else None,
                           "recorded_at": latest.recorded_at if latest else None, "latitude": truck.latitude, "longitude": truck.longitude})
         return Response({
             "vehicles_total": len(trucks),

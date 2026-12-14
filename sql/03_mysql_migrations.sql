@@ -188,42 +188,42 @@ CREATE INDEX `ix_sensor_start` ON `monitoring_sensorassignment` (`sensor_id`, `s
 --
 -- Add field created_at to truck
 --
-ALTER TABLE `tracker_truck` ADD COLUMN `created_at` datetime(6) DEFAULT '2026-12-09 05:43:36.747483' NOT NULL;
+ALTER TABLE `tracker_truck` ADD COLUMN `created_at` datetime(6) DEFAULT '2026-12-11 13:54:05.914744' NOT NULL;
 ALTER TABLE `tracker_truck` ALTER COLUMN `created_at` DROP DEFAULT;
 --
 -- Add field updated_at to truck
 --
-ALTER TABLE `tracker_truck` ADD COLUMN `updated_at` datetime(6) DEFAULT '2026-12-09 05:43:36.749511' NOT NULL;
+ALTER TABLE `tracker_truck` ADD COLUMN `updated_at` datetime(6) DEFAULT '2026-12-11 13:54:05.917257' NOT NULL;
 ALTER TABLE `tracker_truck` ALTER COLUMN `updated_at` DROP DEFAULT;
 --
 -- Add field created_at to route
 --
-ALTER TABLE `tracker_route` ADD COLUMN `created_at` datetime(6) DEFAULT '2026-12-09 05:43:36.756105' NOT NULL;
+ALTER TABLE `tracker_route` ADD COLUMN `created_at` datetime(6) DEFAULT '2026-12-11 13:54:05.925407' NOT NULL;
 ALTER TABLE `tracker_route` ALTER COLUMN `created_at` DROP DEFAULT;
 --
 -- Add field updated_at to route
 --
-ALTER TABLE `tracker_route` ADD COLUMN `updated_at` datetime(6) DEFAULT '2026-12-09 05:43:36.763996' NOT NULL;
+ALTER TABLE `tracker_route` ADD COLUMN `updated_at` datetime(6) DEFAULT '2026-12-11 13:54:05.937417' NOT NULL;
 ALTER TABLE `tracker_route` ALTER COLUMN `updated_at` DROP DEFAULT;
 --
 -- Add field created_at to delivery
 --
-ALTER TABLE `tracker_delivery` ADD COLUMN `created_at` datetime(6) DEFAULT '2026-12-09 05:43:36.769207' NOT NULL;
+ALTER TABLE `tracker_delivery` ADD COLUMN `created_at` datetime(6) DEFAULT '2026-12-11 13:54:05.941553' NOT NULL;
 ALTER TABLE `tracker_delivery` ALTER COLUMN `created_at` DROP DEFAULT;
 --
 -- Add field updated_at to delivery
 --
-ALTER TABLE `tracker_delivery` ADD COLUMN `updated_at` datetime(6) DEFAULT '2026-12-09 05:43:36.773362' NOT NULL;
+ALTER TABLE `tracker_delivery` ADD COLUMN `updated_at` datetime(6) DEFAULT '2026-12-11 13:54:05.945837' NOT NULL;
 ALTER TABLE `tracker_delivery` ALTER COLUMN `updated_at` DROP DEFAULT;
 --
 -- Add field created_at to thermalalert
 --
-ALTER TABLE `tracker_thermalalert` ADD COLUMN `created_at` datetime(6) DEFAULT '2026-12-09 05:43:36.777655' NOT NULL;
+ALTER TABLE `tracker_thermalalert` ADD COLUMN `created_at` datetime(6) DEFAULT '2026-12-11 13:54:05.949977' NOT NULL;
 ALTER TABLE `tracker_thermalalert` ALTER COLUMN `created_at` DROP DEFAULT;
 --
 -- Add field updated_at to thermalalert
 --
-ALTER TABLE `tracker_thermalalert` ADD COLUMN `updated_at` datetime(6) DEFAULT '2026-12-09 05:43:36.781337' NOT NULL;
+ALTER TABLE `tracker_thermalalert` ADD COLUMN `updated_at` datetime(6) DEFAULT '2026-12-11 13:54:05.954431' NOT NULL;
 ALTER TABLE `tracker_thermalalert` ALTER COLUMN `updated_at` DROP DEFAULT;
 --
 -- Add field branch to truck
@@ -404,3 +404,8 @@ ALTER TABLE `tracker_thermalalert` ADD COLUMN `recovered_at` datetime(6) NULL;
 -- Create constraint ck_alert_recovery on model thermalalert
 --
 ALTER TABLE `tracker_thermalalert` ADD CONSTRAINT `ck_alert_recovery` CHECK ((`recovered_at` IS NULL OR `recovered_at` > (`detected_at`)));
+--
+-- Create model OrderLine
+--
+CREATE TABLE `tracker_orderline` (`id` bigint AUTO_INCREMENT NOT NULL PRIMARY KEY, `product` varchar(3) NOT NULL, `kg` smallint UNSIGNED NOT NULL CHECK (`kg` >= 0), `delivery_id` bigint NOT NULL, CONSTRAINT `uq_order_product` UNIQUE (`delivery_id`, `product`), CONSTRAINT `ck_order_line_kg` CHECK ((`kg` >= 1 AND `kg` <= 10000)));
+ALTER TABLE `tracker_orderline` ADD CONSTRAINT `tracker_orderline_delivery_id_ae07beac_fk_tracker_delivery_id` FOREIGN KEY (`delivery_id`) REFERENCES `tracker_delivery` (`id`);

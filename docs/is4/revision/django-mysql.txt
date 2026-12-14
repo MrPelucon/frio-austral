@@ -1,0 +1,228 @@
+Windows | Python 3.14.7 (tags/v3.14.7:823f032, Aug  5 2026, 10:51:32) [MSC v.1944 64 bit (AMD64)]
+python manage.py test tracker api monitoring incidents accounts -v 2 --noinput
+Creating test database for alias 'default' ('test_friotrackdemo')...
+Found 157 test(s).
+Operations to perform:
+  Synchronize unmigrated apps: api, corsheaders, messages, rest_framework, staticfiles
+  Apply all migrations: accounts, admin, auth, contenttypes, fleet, incidents, monitoring, sessions, token_blacklist, tracker
+Synchronizing apps without migrations:
+  Creating tables...
+    Running deferred SQL...
+Running migrations:
+  Applying contenttypes.0001_initial... OK
+  Applying auth.0001_initial... OK
+  Applying accounts.0001_initial... OK
+  Applying accounts.0002_mfadevice... OK
+  Applying admin.0001_initial... OK
+  Applying admin.0002_logentry_remove_auto_add... OK
+  Applying admin.0003_logentry_add_action_flag_choices... OK
+  Applying contenttypes.0002_remove_content_type_name... OK
+  Applying auth.0002_alter_permission_name_max_length... OK
+  Applying auth.0003_alter_user_email_max_length... OK
+  Applying auth.0004_alter_user_username_opts... OK
+  Applying auth.0005_alter_user_last_login_null... OK
+  Applying auth.0006_require_contenttypes_0002... OK
+  Applying auth.0007_alter_validators_add_error_messages... OK
+  Applying auth.0008_alter_user_username_max_length... OK
+  Applying auth.0009_alter_user_last_name_max_length... OK
+  Applying auth.0010_alter_group_name_max_length... OK
+  Applying auth.0011_update_proxy_permissions... OK
+  Applying auth.0012_alter_user_first_name_max_length... OK
+  Applying fleet.0001_initial... OK
+  Applying tracker.0001_initial... OK
+  Applying monitoring.0001_initial... OK
+  Applying tracker.0002_modelado... OK
+  Applying incidents.0001_initial... OK
+  Applying sessions.0001_initial... OK
+  Applying token_blacklist.0001_initial... OK
+  Applying token_blacklist.0002_outstandingtoken_jti_hex... OK
+  Applying token_blacklist.0003_auto_20171017_2007... OK
+  Applying token_blacklist.0004_auto_20171017_2013... OK
+  Applying token_blacklist.0005_remove_outstandingtoken_jti... OK
+  Applying token_blacklist.0006_auto_20171017_2113... OK
+  Applying token_blacklist.0007_auto_20171017_2214... OK
+  Applying token_blacklist.0008_migrate_to_bigautofield... OK
+  Applying token_blacklist.0010_fix_migrate_to_bigautofield... OK
+  Applying token_blacklist.0011_linearizes_history... OK
+  Applying token_blacklist.0012_alter_outstandingtoken_user... OK
+  Applying token_blacklist.0013_alter_blacklistedtoken_options_and_more... OK
+  Applying tracker.0003_alert_incident... OK
+  Applying tracker.0004_alert_assignment... OK
+  Applying tracker.0005_alert_recovery... OK
+  Applying tracker.0006_order_lines...test_catalogo_y_pedido (tracker.test_sumativa4.PortalTests.test_catalogo_y_pedido) ... ok
+test_d1_manual_identifica_sensor (tracker.test_sumativa4.PortalTests.test_d1_manual_identifica_sensor) ... ok
+test_d2_retorno_a_ruta_seleccionada (tracker.test_sumativa4.PortalTests.test_d2_retorno_a_ruta_seleccionada) ... ok
+test_d3_muestra_aislada_sin_alarma (tracker.test_sumativa4.PortalTests.test_d3_muestra_aislada_sin_alarma) ... ok
+test_foto_almacenada_y_recuperable (tracker.test_sumativa4.PortalTests.test_foto_almacenada_y_recuperable) ... ok
+test_pedido_sin_cantidad_no_crea_entrega (tracker.test_sumativa4.PortalTests.test_pedido_sin_cantidad_no_crea_entrega) ... ok
+test_cannot_mutate_same_uuid (tracker.tests.ExtendedIntegrationTests.test_cannot_mutate_same_uuid) ... ok
+test_critical_alert_writes_email_to_demo_backend (tracker.tests.ExtendedIntegrationTests.test_critical_alert_writes_email_to_demo_backend) ... ok
+test_driver_cannot_see_another_persons_evidence (tracker.tests.ExtendedIntegrationTests.test_driver_cannot_see_another_persons_evidence) ... ok
+test_driver_page_renders_without_template_syntax_error (tracker.tests.ExtendedIntegrationTests.test_driver_page_renders_without_template_syntax_error) ... ok
+test_driver_status_api_blocks_unassigned_route (tracker.tests.ExtendedIntegrationTests.test_driver_status_api_blocks_unassigned_route) ... ok
+test_driver_status_api_is_private (tracker.tests.ExtendedIntegrationTests.test_driver_status_api_is_private) ... ok
+test_exactly_fifteen_minutes_not_critical (tracker.tests.ExtendedIntegrationTests.test_exactly_fifteen_minutes_not_critical) ... ok
+test_gap_does_not_trigger_critical (tracker.tests.ExtendedIntegrationTests.test_gap_does_not_trigger_critical) ... ok
+test_pdf_generated_when_route_has_reading (tracker.tests.ExtendedIntegrationTests.test_pdf_generated_when_route_has_reading) ... ok
+test_activity1_document_covers_cloud_rubric (tracker.tests.IntegrationTests.test_activity1_document_covers_cloud_rubric) ... ok
+test_certificate_requires_data (tracker.tests.IntegrationTests.test_certificate_requires_data) ... ok
+test_dashboard_contains_real_leaflet_map (tracker.tests.IntegrationTests.test_dashboard_contains_real_leaflet_map) ... ok
+test_dashboard_map_script_uses_public_esri_tiles (tracker.tests.IntegrationTests.test_dashboard_map_script_uses_public_esri_tiles) ... ok
+test_delivery_reject_requires_note (tracker.tests.IntegrationTests.test_delivery_reject_requires_note) ... ok
+test_deployment_document_covers_resilient_topology (tracker.tests.IntegrationTests.test_deployment_document_covers_resilient_topology) ... ok
+test_driver_cannot_access_dashboard (tracker.tests.IntegrationTests.test_driver_cannot_access_dashboard) ... ok
+test_excess_temperature_after_more_than_fifteen_minutes (tracker.tests.IntegrationTests.test_excess_temperature_after_more_than_fifteen_minutes) ... ok
+test_foreign_route_cannot_ingest (tracker.tests.IntegrationTests.test_foreign_route_cannot_ingest) ... ok
+test_idempotent_reading (tracker.tests.IntegrationTests.test_idempotent_reading) ... ok
+test_manager_sees_dashboard (tracker.tests.IntegrationTests.test_manager_sees_dashboard) ... ok
+test_simulate_fleet_advances_truck_and_delivery (tracker.tests.IntegrationTests.test_simulate_fleet_advances_truck_and_delivery) ... ok
+test_unauthorized_device_rejected (tracker.tests.IntegrationTests.test_unauthorized_device_rejected) ... ok
+test_admin_creates_branch_and_truck (api.test_business.BusinessAPITests.test_admin_creates_branch_and_truck) ... ok
+test_assignment_catalog_excludes_yesterdays_truck (api.test_business.BusinessAPITests.test_assignment_catalog_excludes_yesterdays_truck) ... ok
+test_batch_rolls_back_if_invalid (api.test_business.BusinessAPITests.test_batch_rolls_back_if_invalid) ... ok
+test_dashboard_ignores_newer_reading_from_closed_route (api.test_business.BusinessAPITests.test_dashboard_ignores_newer_reading_from_closed_route) ... ok
+test_dashboard_uses_database (api.test_business.BusinessAPITests.test_dashboard_uses_database) ... ok
+test_driver_cannot_create_sensor_or_truck (api.test_business.BusinessAPITests.test_driver_cannot_create_sensor_or_truck) ... ok
+test_driver_cannot_register_foreign_route (api.test_business.BusinessAPITests.test_driver_cannot_register_foreign_route) ... ok
+test_driver_current_vehicle_thermal (api.test_business.BusinessAPITests.test_driver_current_vehicle_thermal) ... ok
+test_duplicate_timestamp_conflict (api.test_business.BusinessAPITests.test_duplicate_timestamp_conflict) ... ok
+test_escalation_same_incident (api.test_business.BusinessAPITests.test_escalation_same_incident) ... ok
+test_future_reading_rejected (api.test_business.BusinessAPITests.test_future_reading_rejected) ... ok
+test_gap_prevents_alert (api.test_business.BusinessAPITests.test_gap_prevents_alert) ... ok
+test_incident_actions_and_resolution (api.test_business.BusinessAPITests.test_incident_actions_and_resolution) ... ok
+test_invalid_filter_rejected (api.test_business.BusinessAPITests.test_invalid_filter_rejected) ... ok
+test_late_measurement_completes_historical_episode (api.test_business.BusinessAPITests.test_late_measurement_completes_historical_episode) ... ok
+test_new_alert_after_recovery_before_administrative_resolution (api.test_business.BusinessAPITests.test_new_alert_after_recovery_before_administrative_resolution) ... ok
+test_normal_range_inclusive (api.test_business.BusinessAPITests.test_normal_range_inclusive) ... ok
+test_normal_sensor_does_not_hide_critical_sensor (api.test_business.BusinessAPITests.test_normal_sensor_does_not_hide_critical_sensor) ... ok
+test_other_driver_cannot_see_incident (api.test_business.BusinessAPITests.test_other_driver_cannot_see_incident) ... ok
+test_reading_create_and_read_only (api.test_business.BusinessAPITests.test_reading_create_and_read_only) ... ok
+test_reading_filter_by_sensor_and_state (api.test_business.BusinessAPITests.test_reading_filter_by_sensor_and_state) ... ok
+test_sensor_delete_is_soft (api.test_business.BusinessAPITests.test_sensor_delete_is_soft) ... ok
+test_simulation_batch_without_waiting (api.test_business.BusinessAPITests.test_simulation_batch_without_waiting) ... ok
+test_strict_duration_and_critical (api.test_business.BusinessAPITests.test_strict_duration_and_critical) ... ok
+test_active_fleet_filter_matches_dashboard (api.test_dashboard_shortcuts.DashboardShortcutTests.test_active_fleet_filter_matches_dashboard) ... ok
+test_confirmed_thermal_alert_is_not_erased_by_loss_of_monitoring (api.test_dashboard_shortcuts.DashboardShortcutTests.test_confirmed_thermal_alert_is_not_erased_by_loss_of_monitoring) ... ok
+test_driver_cannot_see_foreign_monitoring_details (api.test_dashboard_shortcuts.DashboardShortcutTests.test_driver_cannot_see_foreign_monitoring_details) ... ok
+test_fresh_reading_recovers_without_creating_incident (api.test_dashboard_shortcuts.DashboardShortcutTests.test_fresh_reading_recovers_without_creating_incident) ... ok
+test_missing_route_is_only_monitoring_information (api.test_dashboard_shortcuts.DashboardShortcutTests.test_missing_route_is_only_monitoring_information) ... ok
+test_missing_sensor_and_reading_do_not_generate_alerts (api.test_dashboard_shortcuts.DashboardShortcutTests.test_missing_sensor_and_reading_do_not_generate_alerts) ... ok
+test_multiple_sensors_count_as_one_unmonitored_vehicle (api.test_dashboard_shortcuts.DashboardShortcutTests.test_multiple_sensors_count_as_one_unmonitored_vehicle) ... ok
+test_notifications_critical_scope_and_recovery (api.test_dashboard_shortcuts.DashboardShortcutTests.test_notifications_critical_scope_and_recovery) ... ok
+test_notifications_monitoring_is_informational_and_read_only (api.test_dashboard_shortcuts.DashboardShortcutTests.test_notifications_monitoring_is_informational_and_read_only) ... ok
+test_notifications_requires_authorized_profile (api.test_dashboard_shortcuts.DashboardShortcutTests.test_notifications_requires_authorized_profile) ... ok
+test_notifications_sensor_maintenance_is_warning (api.test_dashboard_shortcuts.DashboardShortcutTests.test_notifications_sensor_maintenance_is_warning) ... ok
+test_open_incidents_and_thermal_alerts_match_counts (api.test_dashboard_shortcuts.DashboardShortcutTests.test_open_incidents_and_thermal_alerts_match_counts) ... ok
+test_stale_threshold_and_legacy_reading (api.test_dashboard_shortcuts.DashboardShortcutTests.test_stale_threshold_and_legacy_reading) ... ok
+test_unmonitored_filter_respects_scope_and_rejects_invalid_values (api.test_dashboard_shortcuts.DashboardShortcutTests.test_unmonitored_filter_respects_scope_and_rejects_invalid_values) ... ok
+test_unmonitored_vehicle_filter_matches_dashboard (api.test_dashboard_shortcuts.DashboardShortcutTests.test_unmonitored_vehicle_filter_matches_dashboard) ... ok
+test_vehicle_detail_missing_position_and_own_scope (api.test_dashboard_shortcuts.DashboardShortcutTests.test_vehicle_detail_missing_position_and_own_scope) ... ok
+test_vehicle_detail_uses_persisted_coordinates_and_route (api.test_dashboard_shortcuts.DashboardShortcutTests.test_vehicle_detail_uses_persisted_coordinates_and_route) ... ok
+test_vehicle_monitor_sensor_snapshot (api.test_dashboard_shortcuts.DashboardShortcutTests.test_vehicle_monitor_sensor_snapshot) ... ok
+test_device_rejects_nonobject_and_oversize (api.test_qa_security.QualitySecurityTests.test_device_rejects_nonobject_and_oversize) ... ok
+test_driver_lists_and_reads_only_todays_active_route (api.test_qa_security.QualitySecurityTests.test_driver_lists_and_reads_only_todays_active_route) ... ok
+test_large_temperature_returns_400 (api.test_qa_security.QualitySecurityTests.test_large_temperature_returns_400) ... ok
+test_new_offline_record_requires_sensor_assignment (api.test_qa_security.QualitySecurityTests.test_new_offline_record_requires_sensor_assignment) ... ok
+test_qa_i01_sqlite_to_django_with_ack (api.test_qa_security.QualitySecurityTests.test_qa_i01_sqlite_to_django_with_ack) ... ok
+test_qa_s01_authentication_bypass (api.test_qa_security.QualitySecurityTests.test_qa_s01_authentication_bypass) ... ok
+test_qa_s02_injection_filter (api.test_qa_security.QualitySecurityTests.test_qa_s02_injection_filter) ... ok
+test_web_rejects_boolean_temperature (api.test_qa_security.QualitySecurityTests.test_web_rejects_boolean_temperature) ... ok
+test_choferes_contacto_y_alcance (api.test_revision_docente.RevisionDocenteTests.test_choferes_contacto_y_alcance) ... ok
+test_demo_de_otro_dia_conserva_despachos_y_crea_solo_uno_vigente (api.test_revision_docente.RevisionDocenteTests.test_demo_de_otro_dia_conserva_despachos_y_crea_solo_uno_vigente) ... ok
+test_estados_y_paginacion (api.test_revision_docente.RevisionDocenteTests.test_estados_y_paginacion) ... ok
+test_ficha_y_carga_respetan_la_ruta (api.test_revision_docente.RevisionDocenteTests.test_ficha_y_carga_respetan_la_ruta) ... ok
+test_mfa_alta_confirmacion_y_nuevo_login (api.test_revision_docente.RevisionDocenteTests.test_mfa_alta_confirmacion_y_nuevo_login) ... ok
+test_recuperacion_correo_enlace_unico_y_revocacion (api.test_revision_docente.RevisionDocenteTests.test_recuperacion_correo_enlace_unico_y_revocacion) ... ok
+test_sensor_editado_conserva_lecturas (api.test_revision_docente.RevisionDocenteTests.test_sensor_editado_conserva_lecturas) ... ok
+test_assign_transfer_and_unassign_keep_original_readings (api.test_sensor_catalog.SensorCatalogTests.test_assign_transfer_and_unassign_keep_original_readings) ... ok
+test_assigned_sensor_can_be_disabled_or_in_maintenance (api.test_sensor_catalog.SensorCatalogTests.test_assigned_sensor_can_be_disabled_or_in_maintenance) ... ok
+test_assignment_and_close_change_effective_status_without_losing_history (api.test_sensor_catalog.SensorCatalogTests.test_assignment_and_close_change_effective_status_without_losing_history) ... ok
+test_create_with_initial_truck_is_atomic (api.test_sensor_catalog.SensorCatalogTests.test_create_with_initial_truck_is_atomic) ... ok
+test_disabled_sensor_can_be_unassigned_but_not_moved (api.test_sensor_catalog.SensorCatalogTests.test_disabled_sensor_can_be_unassigned_but_not_moved) ... ok
+test_driver_cannot_change_assignment (api.test_sensor_catalog.SensorCatalogTests.test_driver_cannot_change_assignment) ... ok
+test_driver_does_not_see_reassigned_sensor_of_another_truck (api.test_sensor_catalog.SensorCatalogTests.test_driver_does_not_see_reassigned_sensor_of_another_truck) ... ok
+test_inactive_destination_and_failed_transfer_leave_original_open (api.test_sensor_catalog.SensorCatalogTests.test_inactive_destination_and_failed_transfer_leave_original_open) ... ok
+test_new_and_disabled_unassigned_sensor (api.test_sensor_catalog.SensorCatalogTests.test_new_and_disabled_unassigned_sensor) ... ok
+test_stale_assignment_cannot_overwrite_new_assignment (api.test_sensor_catalog.SensorCatalogTests.test_stale_assignment_cannot_overwrite_new_assignment) ... ok
+test_unassigned_sensor_is_operationally_inactive_but_available (api.test_sensor_catalog.SensorCatalogTests.test_unassigned_sensor_is_operationally_inactive_but_available) ... ok
+test_allowed_cors_origin (api.tests.HealthTests.test_allowed_cors_origin) ... ok
+test_health_hides_database_errors (api.tests.HealthTests.test_health_hides_database_errors) ... ok
+test_health_rejects_post (api.tests.HealthTests.test_health_rejects_post) ... ok
+test_health_returns_json (api.tests.HealthTests.test_health_returns_json) ... ok
+test_unknown_cors_origin (api.tests.HealthTests.test_unknown_cors_origin) ... ok
+test_normal_and_dropout_persist_only_actual_samples (monitoring.test_live_simulation.LiveFleetTests.test_normal_and_dropout_persist_only_actual_samples) ... ok
+test_same_timestamp_does_not_duplicate (monitoring.test_live_simulation.LiveFleetTests.test_same_timestamp_does_not_duplicate) ... ok
+test_sensor_inactive_or_non_demo_not_written (monitoring.test_live_simulation.LiveFleetTests.test_sensor_inactive_or_non_demo_not_written) ... ok
+test_assignment_protected_by_reading (monitoring.tests.MonitoringModelTests.test_assignment_protected_by_reading) ... ok
+test_duplicate_timestamp (monitoring.tests.MonitoringModelTests.test_duplicate_timestamp) ... ok
+test_inactive_sensor (monitoring.tests.MonitoringModelTests.test_inactive_sensor) ... ok
+test_legacy_reading_not_falsely_attributed (monitoring.tests.MonitoringModelTests.test_legacy_reading_not_falsely_attributed) ... ok
+test_reading_before_assignment (monitoring.tests.MonitoringModelTests.test_reading_before_assignment) ... ok
+test_reading_is_immutable (monitoring.tests.MonitoringModelTests.test_reading_is_immutable) ... ok
+test_reassignment_preserves_history (monitoring.tests.MonitoringModelTests.test_reassignment_preserves_history) ... ok
+test_repeated_uuid_never_overwrites (monitoring.tests.MonitoringModelTests.test_repeated_uuid_never_overwrites) ... ok
+test_sensor_vehicle_mismatch (monitoring.tests.MonitoringModelTests.test_sensor_vehicle_mismatch) ... ok
+test_single_active_assignment (monitoring.tests.MonitoringModelTests.test_single_active_assignment) ... ok
+test_temperature_out_of_range (monitoring.tests.MonitoringModelTests.test_temperature_out_of_range) ... ok
+test_unique_sensor (monitoring.tests.MonitoringModelTests.test_unique_sensor) ... ok
+test_active_incident_is_reused_and_escalated (incidents.tests.IncidentModelTests.test_active_incident_is_reused_and_escalated) ... ok
+test_cannot_resolve_without_action (incidents.tests.IncidentModelTests.test_cannot_resolve_without_action) ... ok
+test_cannot_resolve_without_recovery (incidents.tests.IncidentModelTests.test_cannot_resolve_without_recovery) ... ok
+test_cannot_skip_attention (incidents.tests.IncidentModelTests.test_cannot_skip_attention) ... ok
+test_resolve_and_new_incident (incidents.tests.IncidentModelTests.test_resolve_and_new_incident) ... ok
+test_decline_leaves_database_empty (accounts.test_bootstrap_local.BootstrapLocalTests.test_decline_leaves_database_empty) ... ok
+test_demo_has_35_assigned_vehicles_and_readings (accounts.test_bootstrap_local.BootstrapLocalTests.test_demo_has_35_assigned_vehicles_and_readings) ... ok
+test_empty_database_creates_normal_admin (accounts.test_bootstrap_local.BootstrapLocalTests.test_empty_database_creates_normal_admin) ... ok
+test_existing_business_data_blocks_demo (accounts.test_bootstrap_local.BootstrapLocalTests.test_existing_business_data_blocks_demo) ... ok
+test_generated_passwords_can_start_with_hyphens (accounts.test_bootstrap_local.BootstrapLocalTests.test_generated_passwords_can_start_with_hyphens) ... ok
+test_mismatched_password_does_not_initialize_roles (accounts.test_bootstrap_local.BootstrapLocalTests.test_mismatched_password_does_not_initialize_roles) ... ok
+test_production_is_refused (accounts.test_bootstrap_local.BootstrapLocalTests.test_production_is_refused) ... ok
+test_reinstallation_preserves_existing_accounts_and_roles (accounts.test_bootstrap_local.BootstrapLocalTests.test_reinstallation_preserves_existing_accounts_and_roles) ... ok
+test_admin_can_create_role_and_user (accounts.tests.AuthenticationTests.test_admin_can_create_role_and_user) ... ok
+test_admin_cannot_delegate_manage_access (accounts.tests.AuthenticationTests.test_admin_cannot_delegate_manage_access) ... ok
+test_admin_checks_mfa_before_creating_session (accounts.tests.AuthenticationTests.test_admin_checks_mfa_before_creating_session) ... ok
+test_admin_deactivation_revokes_session (accounts.tests.AuthenticationTests.test_admin_deactivation_revokes_session) ... ok
+test_anonymous_rejected (accounts.tests.AuthenticationTests.test_anonymous_rejected) ... ok
+test_configured_role_cannot_login_before_mfa_enrollment (accounts.tests.AuthenticationTests.test_configured_role_cannot_login_before_mfa_enrollment) ... ok
+test_custom_group_with_permission_works (accounts.tests.AuthenticationTests.test_custom_group_with_permission_works) ... ok
+test_driver_cannot_manage_roles (accounts.tests.AuthenticationTests.test_driver_cannot_manage_roles) ... ok
+test_driver_only_own_routes (accounts.tests.AuthenticationTests.test_driver_only_own_routes) ... ok
+test_enrollment_and_portal_use_same_counter_as_jwt (accounts.tests.AuthenticationTests.test_enrollment_and_portal_use_same_counter_as_jwt) ... ok
+test_expired_access_rejected (accounts.tests.AuthenticationTests.test_expired_access_rejected) ... ok
+test_inactive_user_rejected (accounts.tests.AuthenticationTests.test_inactive_user_rejected) ... ok
+test_invalid_credentials (accounts.tests.AuthenticationTests.test_invalid_credentials) ... ok
+test_login_api_applies_credential_syntax (accounts.tests.AuthenticationTests.test_login_api_applies_credential_syntax) ... ok
+test_login_requires_csrf (accounts.tests.AuthenticationTests.test_login_requires_csrf) ... ok
+test_logout_requires_csrf (accounts.tests.AuthenticationTests.test_logout_requires_csrf) ... ok
+test_logout_revokes_access_and_refresh (accounts.tests.AuthenticationTests.test_logout_revokes_access_and_refresh) ... ok
+test_mfa_is_required_and_totp_cannot_be_replayed (accounts.tests.AuthenticationTests.test_mfa_is_required_and_totp_cannot_be_replayed) ... ok
+test_operations_can_view_all (accounts.tests.AuthenticationTests.test_operations_can_view_all) ... ok
+test_password_change_revokes_token (accounts.tests.AuthenticationTests.test_password_change_revokes_token) ... ok
+test_permission_revocation_applies_to_existing_access (accounts.tests.AuthenticationTests.test_permission_revocation_applies_to_existing_access) ... ok
+test_refresh_requires_csrf (accounts.tests.AuthenticationTests.test_refresh_requires_csrf) ... ok
+test_refresh_rotates_and_rejects_reuse (accounts.tests.AuthenticationTests.test_refresh_rotates_and_rejects_reuse) ... ok
+test_role_name_does_not_grant_permissions (accounts.tests.AuthenticationTests.test_role_name_does_not_grant_permissions) ... ok
+test_token_without_session_rejected (accounts.tests.AuthenticationTests.test_token_without_session_rejected) ... ok
+test_valid_login_and_cookie (accounts.tests.AuthenticationTests.test_valid_login_and_cookie) ... ok
+test_web_jwt_is_not_device_token (accounts.tests.AuthenticationTests.test_web_jwt_is_not_device_token) ... ok
+test_limit_is_scoped_per_device_and_endpoint (tracker.test_rate_limit.DeviceRateLimitTests.test_limit_is_scoped_per_device_and_endpoint) ... ok
+
+----------------------------------------------------------------------
+Ran 157 tests in 62.386s
+
+OK
+Destroying test database for alias 'default' ('test_friotrackdemo')...
+ OK
+System check identified no issues (0 silenced).
+Ciclo 1/1: 1 camiones avanzaron y se actualizaron las entregas
+Rol administrador otorgado; no se concedió is_staff ni is_superuser.
+Datos demo creados: 35 camiones, 35 rutas, dashboard y ruta conductor
+Usuarios: gerencia / hernan. Contraseña: la que indicó en --password.
+Datos de ubicación/temperatura simulados; no se capturan sensores BLE reales.
+35 asignaciones nuevas; lecturas históricas sin cambios.
+Rol administrador otorgado; no se concedió is_staff ni is_superuser.
+Rol administrador otorgado; no se concedió is_staff ni is_superuser.
+Datos demo creados: 35 camiones, 35 rutas, dashboard y ruta conductor
+Usuarios: gerencia / hernan. Contraseña: la que indicó en --password.
+Datos de ubicación/temperatura simulados; no se capturan sensores BLE reales.
+35 asignaciones nuevas; lecturas históricas sin cambios.

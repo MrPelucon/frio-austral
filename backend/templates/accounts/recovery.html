@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Recuperar contraseña · Frío-Austral Track{% endblock %}
+{% block content %}
+<section class="login-wrap"><div class="login-card">
+  {% if stage == "request" %}
+    <h1>Olvidé mi contraseña</h1><p>Escribe el correo registrado en tu cuenta. Te enviaremos un enlace para elegir una nueva contraseña.</p>
+  {% elif stage == "sent" %}
+    <h1>Revisa tu correo</h1><p>Si el correo corresponde a una cuenta activa, recibirás un enlace válido durante 30 minutos.</p>
+  {% elif stage == "complete" %}
+    <h1>Contraseña actualizada</h1><p>Ya puedes iniciar sesión con tu nueva contraseña.</p>
+  {% elif validlink %}
+    <h1>Elige una nueva contraseña</h1>
+  {% else %}
+    <h1>Enlace vencido o utilizado</h1><p><a href="{% url 'recovery_request' %}">Solicitar otro enlace</a></p>
+  {% endif %}
+  {% if stage == "request" or validlink %}
+    <form method="post" class="login-form">{% csrf_token %}{{ form.as_p }}
+      <button class="action-btn primary">{% if stage == "request" %}Enviar enlace{% else %}Guardar contraseña{% endif %}</button>
+    </form>
+  {% endif %}
+  <p><a href="{{ panel_url }}">← Volver al inicio de sesión</a></p>
+</div></section>
+{% endblock %}

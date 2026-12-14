@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Pedidos y productos · Frío-Austral Track{% endblock %}
+{% block content %}
+<div style="max-width:68rem;margin:1.5rem auto;padding:0 1rem">
+  <a href="{{ panel_url }}">← Atrás al panel de operaciones</a>
+  <h1>Pedidos y productos</h1>
+  <section class="panel" style="padding:1rem"><h2>Catálogo de despacho</h2>
+    <ul>{% for p in products %}<li>{{ p.label }} ({{ p.value }}), por kilogramo</li>{% endfor %}</ul>
+  </section>
+  {% if form %}<details class="panel" style="padding:1rem;margin:1rem 0" {% if form.errors %}open{% endif %}><summary>Registrar pedido</summary>
+    <form method="post">{% csrf_token %}{{ form.as_p }}<button class="action-btn primary">Guardar pedido</button></form>
+  </details>{% endif %}
+  <h2>Pedidos de tus rutas</h2>
+  {% for order in orders %}<article class="panel" style="padding:1rem;margin:.5rem 0">
+    <strong>#{{ order.pk }} · {{ order.client }}</strong> — {{ order.get_state_display }}
+    <p>{{ order.route.code }} · {{ order.address }}</p>
+    <ul>{% for line in order.lines.all %}<li>{{ line.get_product_display }} · {{ line.kg }} kg</li>
+    {% empty %}<li>{{ order.description|default:"Entrega anterior sin detalle de productos" }}</li>{% endfor %}</ul>
+  </article>{% empty %}<p>Sin pedidos para las rutas disponibles.</p>{% endfor %}
+  <p>Página {{ orders.number }} de {{ orders.paginator.num_pages }} · {{ orders.paginator.count }} despachos</p>
+  {% if orders.has_previous %}<a href="?page={{ orders.previous_page_number }}">Anterior</a>{% endif %}
+  {% if orders.has_next %}<a href="?page={{ orders.next_page_number }}">Siguiente</a>{% endif %}
+</div>
+{% endblock %}

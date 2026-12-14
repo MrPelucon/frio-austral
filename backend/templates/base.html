@@ -15,6 +15,8 @@
     <span class="header-context">{% block sectionname %}CONTROL LOGÍSTICO Y CADENA DE FRÍO{% endblock %}</span>
     <nav class="header-actions" aria-label="Navegación">
       {% if user.is_authenticated %}
+        <a class="nav-link" href="{{ panel_url }}">← Panel de operaciones</a>
+        {% if perms.accounts.view_all_routes or perms.accounts.view_own_routes %}<a class="nav-link" href="{% url 'orders' %}">Pedidos y productos</a>{% endif %}
         {% if is_manager_user %}<a class="nav-link" href="{% url 'dashboard' %}">Panel</a>{% endif %}
         <span class="user-pill">{{ user.get_full_name|default:user.username }}</span>
         <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="logout" type="submit">Salir</button></form>

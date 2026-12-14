@@ -8,7 +8,8 @@
     <div class="login-icon">❄</div>
     <p class="eyebrow">Plataforma logística</p>
     <h1>Bienvenido a Frío-Austral Track</h1>
-    <p>Ingresa con tu cuenta de gerencia o conductor. Las rutas están protegidas por permisos.</p>
+    {% if next == "/pedidos/" %}<p>Si ya ingresaste al panel, puedes <a href="{{ panel_url }}#pedidos">abrir Pedidos y productos con tu sesión actual</a>.</p>{% endif %}
+    <p>Ingresa con tu cuenta asignada para acceder al portal.</p>
     {% if form.errors %}<div class="error-box">{{ form.non_field_errors }}{{ form.totp_code.errors }}</div>{% endif %}
     <form method="post" class="login-form">
       {% csrf_token %}
@@ -21,7 +22,7 @@
       <input type="hidden" name="next" value="{{ next }}">
       <button class="action-btn primary" type="submit">Ingresar a la plataforma</button>
     </form>
-    <div class="login-footnote">Usuarios demo disponibles después de ejecutar <code>seed_demo</code>: gerencia y hernan. La contraseña la defines tú.</div>
+    <p><a href="{% url 'recovery_request' %}">Olvidé mi contraseña</a></p><div class="login-footnote">Usuarios demo disponibles después de ejecutar <code>seed_demo</code>: gerencia y hernan. La contraseña la defines tú.</div>
   </div>
 </section>
 {% endblock %}

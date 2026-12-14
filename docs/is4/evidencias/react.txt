@@ -1,0 +1,46 @@
+
+> frio-austral-track@0.5.0 test
+> node --test
+
+✔ five KPI cards with the requested filters (2.6243ms)
+✔ each quick link round trips its filter (0.499ms)
+✔ regular sidebar link clears filters (0.1106ms)
+✔ unrecognized or invalid hash parameters are ignored (0.105ms)
+✔ missing monitoring always targets active vehicles (0.1358ms)
+✔ monitoring gaps are not a filter in the thermal alerts page (0.0746ms)
+✔ notification links preserve the selected vehicle (0.1271ms)
+✔ branch link filters trucks without changing dashboard quick links (0.1491ms)
+✔ select by stable id, independent of list order (1.5351ms)
+✔ selected map shows only the chosen vehicle (0.5131ms)
+✔ position remains linked to current selected vehicle after refresh (0.1359ms)
+✔ absent, malformed or out of bounds coordinates are never plotted (0.1963ms)
+✔ catalog and incident links retain selected id (0.4374ms)
+✔ new dashboard and catalog links open the monitor (0.1517ms)
+✔ monitor snapshot rejects stale, mismatched or failed queries (0.1925ms)
+✔ inactive or unavailable monitoring does not become a positive state (0.087ms)
+✔ only critical events create a toast (2.3772ms)
+✔ polling and reload do not announce the same critical event twice (0.301ms)
+✔ a new thermal event is announced independently (0.1628ms)
+✔ reading is idempotent and separate from alert resolution (0.1527ms)
+✔ recovered monitoring gap disappears and can recur unread (0.1579ms)
+✔ invalid storage falls back safely (0.2534ms)
+✔ links target the correct filtered module and reject invalid ids (0.2339ms)
+✔ focus and refresh share an in-flight profile request (1.1826ms)
+✔ profile from an older session cannot replace a newer one (0.2641ms)
+✔ logout invalidates a pending profile response (0.134ms)
+✔ transient failure permits a later profile update (0.2719ms)
+✔ cleanup aborts a request and discards late failures (0.1712ms)
+✔ extracts session ID without using claims for permissions (1.3601ms)
+✔ refresh stays within the same session (0.2062ms)
+✔ retry only one 401 in the current session (0.1163ms)
+✔ roles do not determine frontend permissions (0.1191ms)
+✔ custom driver permissions show only authorized pages (0.1668ms)
+✔ anonymous users have no navigation (0.3741ms)
+ℹ tests 34
+ℹ suites 0
+ℹ pass 34
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 161.9937

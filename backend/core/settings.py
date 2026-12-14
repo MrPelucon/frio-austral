@@ -125,8 +125,8 @@ REST_FRAMEWORK = {
     "DEFAULT_RENDERER_CLASSES": ("rest_framework.renderers.JSONRenderer",),
     "DEFAULT_PARSER_CLASSES": ("rest_framework.parsers.JSONParser",),
     "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.PageNumberPagination",
-    "PAGE_SIZE": 50,
-    "DEFAULT_THROTTLE_RATES": {"auth_login": "10/min", "auth_refresh": "60/min"},
+    "PAGE_SIZE": 10,
+    "DEFAULT_THROTTLE_RATES": {"auth_login": "10/min", "auth_refresh": "60/min", "mfa_enroll": "8/min"},
 }
 REDIS_URL = os.environ.get("REDIS_URL", "").strip()
 redis_endpoint = urlparse(REDIS_URL)
@@ -173,6 +173,10 @@ LOGIN_URL = "login"
 LOGIN_REDIRECT_URL = "home"
 LOGOUT_REDIRECT_URL = "login"
 EMAIL_BACKEND = os.environ.get("DJANGO_EMAIL_BACKEND", "django.core.mail.backends.console.EmailBackend")
+PASSWORD_RESET_TIMEOUT = 1800
+RECOVERY_DOMAIN = os.environ.get("FRIOTRACK_RECOVERY_DOMAIN") or ("127.0.0.1:8000" if DEBUG else next(iter(ALLOWED_HOSTS), "localhost"))
+PANEL_URL = os.environ.get("FRIOTRACK_PANEL_URL") or (CORS_ALLOWED_ORIGINS[0] if CORS_ALLOWED_ORIGINS else "/login/")
+EMAIL_FILE_PATH = os.environ.get("FRIOTRACK_MAILBOX")
 EMAIL_HOST = os.environ.get("EMAIL_HOST", "localhost")
 EMAIL_PORT = int(os.environ.get("EMAIL_PORT", "587"))
 EMAIL_USE_TLS = flag("EMAIL_USE_TLS", True)

@@ -12,6 +12,7 @@ from django.db.models import Count
 from django.http import (FileResponse, HttpResponse, HttpResponseBadRequest,
                          HttpResponseNotAllowed, JsonResponse)
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET, require_POST
@@ -37,7 +38,7 @@ def build_fleet():
     """Combina estado de flota persistido y última muestra recibida; nunca inventa lectura."""
     trucks = list(Truck.objects.all().order_by("code"))
     last = {}
-    for row in TemperatureReading.objects.select_related("truck").order_by("-recorded_at", "-received_at"):
+    for row in TemperatureReading.objects.select_related("route__truck").order_by("-recorded_at", "-received_at"):
         if row.truck_id not in last:
             last[row.truck_id] = row
     output = []
@@ -45,8 +46,10 @@ def build_fleet():
         reading = last.get(truck.pk)
         temperature = reading.temperature_c if reading else None
         severity = "sin_datos"
-        if temperature is not None:
-            severity = "critica" if temperature > -15 else ("fuera_meta" if temperature > -18 or temperature < -22 else "optima")
+        if reading:
+            state = current_route_state(reading.route)
+            severity = {"NORMAL": "optima", "PRECAUCION": "fuera_meta",
+                        "ALERTA_CRITICA": "critica", "CADENA_ROTA": "critica"}.get(state, "sin_datos")
         output.append({
             "code": truck.code, "plate": truck.plate, "city": truck.city,
             "state": truck.state, "state_label": truck.get_state_display(),
@@ -103,7 +106,7 @@ def driver_status_api(request):
     return JsonResponse({
         "state": state, "critical": state in ("ALERTA_CRITICA", "CADENA_ROTA"),
         "temperature_c": latest.temperature_c if latest else None,
-        "recorded_at": timezone.localtime(latest.recorded_at).strftime("%d/%m %H:%M:%S") if latest else None,
+        "recorded_at": timezone.localtime(latest.recorded_at).strftime("%d/%m/%Y %H:%M") if latest else None,
     })
 
 
@@ -113,12 +116,14 @@ def driver_home(request):
     routes = list(Route.objects.filter(driver=request.user, is_active=True, date=timezone.localdate()).select_related("truck").order_by("code"))
     selected = request.GET.get("ruta", "")
     route = next((r for r in routes if r.code == selected), None) if selected else (routes[0] if routes else None)
-    deliveries = list(Delivery.objects.filter(route=route).order_by("priority", "pk")) if route else []
+    deliveries = list(Delivery.objects.filter(route=route).prefetch_related("lines").order_by("priority", "pk")) if route else []
     latest = TemperatureReading.objects.filter(route=route).order_by("-recorded_at").first() if route else None
     current_state = current_route_state(route) if route else "SIN_DATOS"
     return render(request, "tracker/driver.html", {
         "routes": routes, "route": route, "deliveries": deliveries,
         "latest": latest, "thermal_state": current_state,
+        "assignments": route.truck.sensor_assignments.filter(ended_at__isnull=True,
+            started_at__lte=timezone.now(), sensor__status="ACTIVO").select_related("sensor").order_by("sensor__code") if route else [],
     })
 
 
@@ -133,16 +138,17 @@ def record_reading(request):
         temp = validate_temperature(float(request.POST.get("temperature_c", "")))
     except (ValueError, TypeError):
         messages.error(request, "Temperatura inválida")
-        return redirect("driver_home")
+        return redirect(reverse("driver_home", query={"ruta": route.code}))
     try:
         ingest_reading(request.user, {"id": str(uuid.uuid4()), "route_id": route.code,
             "truck_id": route.truck.code, "driver_id": request.user.username,
-            "timestamp_utc": timezone.now().isoformat(), "temperature_c": temp})
+            "timestamp_utc": timezone.now().isoformat(), "temperature_c": temp,
+            "sensor_code": request.POST.get("sensor_code") or None})
     except ValidationError as exc:
         messages.error(request, "; ".join(exc.messages))
-        return redirect("driver_home")
+        return redirect(reverse("driver_home", query={"ruta": route.code}))
     messages.success(request, f"Lectura manual {temp:.1f} °C registrada para {route.code}")
-    return redirect("driver_home")
+    return redirect(reverse("driver_home", query={"ruta": route.code}))
 
 
 @login_required
@@ -157,7 +163,7 @@ def update_delivery(request, pk):
         return HttpResponseBadRequest("Acción no válida")
     if delivery.state in ("ENTREGADO", "RECHAZADO"):
         messages.warning(request, "La entrega ya fue cerrada")
-        return redirect("driver_home")
+        return redirect(reverse("driver_home", query={"ruta": delivery.route.code}))
     upload = request.FILES.get("evidence")
     note = request.POST.get("note", "").strip()[:1800]
     if action == "ENTREGADO":
@@ -165,16 +171,16 @@ def update_delivery(request, pk):
             validate_evidence(upload)
         except ValidationError as err:
             messages.error(request, "; ".join(err.messages))
-            return redirect("driver_home")
+            return redirect(reverse("driver_home", query={"ruta": delivery.route.code}))
     elif not note:
         messages.error(request, "Debe indicar el motivo del rechazo")
-        return redirect("driver_home")
+        return redirect(reverse("driver_home", query={"ruta": delivery.route.code}))
     if upload:
         try:
             validate_evidence(upload)
         except ValidationError as err:
             messages.error(request, "; ".join(err.messages))
-            return redirect("driver_home")
+            return redirect(reverse("driver_home", query={"ruta": delivery.route.code}))
         delivery.evidence = upload
     delivery.state, delivery.note, delivery.completed_at = action, note, timezone.now()
     delivery.save()
@@ -199,7 +205,7 @@ def update_delivery(request, pk):
             try: msg.send(fail_silently=False)
             except Exception:
                 messages.warning(request, "Entrega guardada, pero el correo no pudo enviarse; revise la configuración SMTP")
-    return redirect("driver_home")
+    return redirect(reverse("driver_home", query={"ruta": delivery.route.code}))
 
 
 @login_required

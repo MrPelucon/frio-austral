@@ -15,6 +15,8 @@ export function parsePageLocation(hash) {
   const [page, query = ''] = hash.replace(/^#/, '').split('?');
   const params = new URLSearchParams(query);
   const filters = {};
+  if (page === 'readings' && /^[1-9]\d*$/.test(params.get('sensor')||'')) filters.sensor=params.get('sensor');
+  if (page === 'trucks' && ['BODEGA','RUTA','ENTREGADO','RECHAZADO'].includes(params.get('status'))) filters.status=params.get('status');
   if (page === 'trucks' && /^[1-9]\d*$/.test(params.get('branch')||'')) filters.branch=params.get('branch');
   if (page === 'trucks' && ['true','false'].includes(params.get('is_active'))) {
     filters.is_active = params.get('is_active');

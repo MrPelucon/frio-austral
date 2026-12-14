@@ -82,5 +82,6 @@ def configure_django(directory, profile):
     os.environ.update(DJANGO_SETTINGS_MODULE="core.settings", DB_NAME="friotrackdemo", DB_USER="friotrackdemo",
                       DB_HOST="127.0.0.1", DB_PORT=str(profile["port"]), DB_PASSWORD=profile["db"],
                       DJANGO_SECRET_KEY=profile["django"], MFA_ENCRYPTION_KEY=profile["mfa"],
-                      MFA_REQUIRED_ROLES="", FRIOTRACK_CERTIFICATE_SIGNING_KEY_FILE=str(directory / "certificados.pem"),
+                      MFA_REQUIRED_ROLES="", DJANGO_EMAIL_BACKEND="django.core.mail.backends.filebased.EmailBackend",
+                      FRIOTRACK_PANEL_URL="http://127.0.0.1:5173/", FRIOTRACK_MAILBOX=str(directory / "correo-demo"), FRIOTRACK_CERTIFICATE_SIGNING_KEY_FILE=str(directory / "certificados.pem"),
                       VITE_API_BASE_URL="http://127.0.0.1:8000")

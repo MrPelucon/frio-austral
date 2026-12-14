@@ -13,7 +13,7 @@ export default function FleetMap({fleet,selectedId='',onSelect,onClear}){
   const lat=position?.[0],lon=position?.[1];
   useEffect(()=>{select.current=onSelect;},[onSelect]);
   useEffect(()=>{
-    const instance=L.map(element.current,{zoomControl:true}).setView([-46,-73],5);
+    const instance=L.map(element.current,{zoomControl:true,zoomAnimation:false,trackResize:false}).setView([-46,-73],5);
     map.current=instance;
     const tiles=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{
       attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
@@ -23,9 +23,9 @@ export default function FleetMap({fleet,selectedId='',onSelect,onClear}){
     tiles.on('tileload',()=>setTileError(false));
     tiles.addTo(instance);
     layer.current=L.layerGroup().addTo(instance);
-    const resize=new ResizeObserver(()=>instance.invalidateSize());
+    const resize=new ResizeObserver(()=>{if(map.current===instance)instance.invalidateSize({pan:false});});
     resize.observe(element.current);
-    return()=>{resize.disconnect();instance.remove();map.current=null;layer.current=null;fitted.current=false;focused.current='';};
+    return()=>{resize.disconnect();map.current=null;tiles.off('tileload tileerror');instance.stop();instance.remove();layer.current=null;fitted.current=false;focused.current='';};
   },[]);
   useEffect(()=>{
     if(!layer.current)return;
@@ -44,7 +44,7 @@ export default function FleetMap({fleet,selectedId='',onSelect,onClear}){
     }
     if(!selectedId){
       focused.current='';
-      if(points.length&&!fitted.current){map.current.fitBounds(points,{padding:[20,20],maxZoom:10});fitted.current=true;}
+      if(points.length&&!fitted.current){map.current.fitBounds(points,{padding:[20,20],maxZoom:10,animate:false});fitted.current=true;}
     }else fitted.current=false;
   },[fleet,selectedId]);
   useEffect(()=>{

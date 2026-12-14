@@ -1,0 +1,86 @@
+# Índice de evidencia por caso
+
+Las líneas se cuentan desde 1 y corresponden a los archivos íntegros de esta carpeta.
+
+## F01 · Acceso al sistema
+django-mysql.txt, línea 200
+test_valid_login_and_cookie (accounts.tests.AuthenticationTests.test_valid_login_and_cookie) ... ok
+
+## F02 · Captura por sensor
+django-mysql.txt, línea 54
+test_d1_manual_identifica_sensor (tracker.test_sumativa4.PortalTests.test_d1_manual_identifica_sensor) ... ok
+
+## F03 · Historial de sensores
+django-mysql.txt, línea 101
+test_reading_filter_by_sensor_and_state (api.test_business.BusinessAPITests.test_reading_filter_by_sensor_and_state) ... ok
+
+## F04 · Estado de flota
+django-mysql.txt, línea 56
+test_d3_muestra_aislada_sin_alarma (tracker.test_sumativa4.PortalTests.test_d3_muestra_aislada_sin_alarma) ... ok
+
+## F05 · Umbral crítico
+django-mysql.txt, línea 104
+test_strict_duration_and_critical (api.test_business.BusinessAPITests.test_strict_duration_and_critical) ... ok
+
+## F06 · Continuidad térmica
+django-mysql.txt, línea 92
+test_gap_prevents_alert (api.test_business.BusinessAPITests.test_gap_prevents_alert) ... ok
+
+## F07 · Escalamiento térmico
+django-mysql.txt, línea 90
+test_escalation_same_incident (api.test_business.BusinessAPITests.test_escalation_same_incident) ... ok
+
+## F08 · Cola sin conexión
+python.txt, línea 54
+tests/test_prototype.py::test_persists_offline_then_syncs_ack PASSED     [ 61%]
+
+## F09 · Confirmación de ingesta
+django-mysql.txt, línea 77
+test_idempotent_reading (tracker.tests.IntegrationTests.test_idempotent_reading) ... ok
+
+## F10 · Entrega con fotografía
+django-mysql.txt, línea 57
+test_foto_almacenada_y_recuperable (tracker.test_sumativa4.PortalTests.test_foto_almacenada_y_recuperable) ... ok
+
+## F11 · Rechazo y retorno
+django-mysql.txt, línea 55
+test_d2_retorno_a_ruta_seleccionada (tracker.test_sumativa4.PortalTests.test_d2_retorno_a_ruta_seleccionada) ... ok
+
+## F12 · Certificado digital
+django-mysql.txt, línea 67
+test_pdf_generated_when_route_has_reading (tracker.tests.ExtendedIntegrationTests.test_pdf_generated_when_route_has_reading) ... ok
+
+python.txt, línea 12
+tests/test_certificate_signing.py::test_full_pdf_signature_rejects_changes_and_trailing_data PASSED [  6%]
+
+## F13 · Pedidos y catálogo
+django-mysql.txt, línea 53
+  Applying tracker.0006_order_lines...test_catalogo_y_pedido (tracker.test_sumativa4.PortalTests.test_catalogo_y_pedido) ... ok
+
+## F14 · Validación de pedidos
+django-mysql.txt, línea 58
+test_pedido_sin_cantidad_no_crea_entrega (tracker.test_sumativa4.PortalTests.test_pedido_sin_cantidad_no_crea_entrega) ... ok
+
+## F15 · Validación de pago
+python.txt, línea 76
+tests/test_qa_phase6.py::test_qa_i02_payment_response_mock PASSED        [ 89%]
+
+## S01 · Autorización
+django-mysql.txt, línea 63
+test_driver_status_api_blocks_unassigned_route (tracker.tests.ExtendedIntegrationTests.test_driver_status_api_blocks_unassigned_route) ... ok
+
+## S02 · Validación de origen
+django-mysql.txt, línea 189
+test_login_requires_csrf (accounts.tests.AuthenticationTests.test_login_requires_csrf) ... ok
+
+## S03 · Gestión de sesiones
+django-mysql.txt, línea 197
+test_refresh_rotates_and_rejects_reuse (accounts.tests.AuthenticationTests.test_refresh_rotates_and_rejects_reuse) ... ok
+
+## S04 · Datos sensibles
+python.txt, línea 63
+tests/test_prototype.py::test_encryption_and_integrity PASSED            [ 72%]
+
+## S05 · Comunicaciones
+python.txt, línea 48
+tests/test_offline_transport.py::test_http_remote_forbidden PASSED       [ 53%]

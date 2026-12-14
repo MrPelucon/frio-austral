@@ -102,7 +102,7 @@ class ReadingViewSet(mixins.CreateModelMixin, viewsets.ReadOnlyModelViewSet):
     permission_map = {"list": READ, "retrieve": READ, "create": ("register_readings",), "simulate": ("register_readings",)}
 
     def get_queryset(self):
-        qs = TemperatureReading.objects.select_related("assignment", "truck", "route").order_by("-recorded_at", "-id")
+        qs = TemperatureReading.objects.select_related("assignment__sensor", "truck", "route").order_by("-recorded_at", "-id")
         if not allowed(self.request.user, "view_all_routes"):
             qs = qs.filter(route_id__in=route_scope(self.request).values("pk"))
         from django.db.models import Q
@@ -179,4 +179,3 @@ class AlertViewSet(viewsets.ReadOnlyModelViewSet):
             return qs
         return apply_filters(qs, self.request, {"route": "route_id", "truck": "route__truck_id", "branch": "route__truck__branch_id", "sensor": "assignment__sensor_id",
             "start": "detected_at__gte", "end": "detected_at__lte", "status": "kind"}, ThermalAlert.Kind.values)
-

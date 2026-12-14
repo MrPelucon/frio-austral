@@ -13,6 +13,7 @@ class BranchSerializer(serializers.ModelSerializer):
 class TruckSerializer(serializers.ModelSerializer):
     branch_name = serializers.CharField(source="branch.name", read_only=True, default=None)
     current_route_id = serializers.IntegerField(read_only=True, default=None)
+    assigned_driver_name = serializers.CharField(read_only=True, allow_null=True, default=None)
     assigned_driver_id = serializers.IntegerField(read_only=True, default=None)
     monitoring_detail = serializers.SerializerMethodField()
 
@@ -22,7 +23,7 @@ class TruckSerializer(serializers.ModelSerializer):
     class Meta:
         model = Truck
         fields = ("id", "code", "plate", "state", "city", "branch", "branch_name",
-                  "is_active", "latitude", "longitude", "created_at", "updated_at", "current_route_id", "assigned_driver_id", "monitoring_detail")
+                  "is_active", "latitude", "longitude", "created_at", "updated_at", "current_route_id", "assigned_driver_id", "assigned_driver_name", "monitoring_detail")
         read_only_fields = ("id", "created_at", "updated_at")
 
     def validate_latitude(self, value):

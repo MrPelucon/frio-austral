@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="745" viewBox="0 0 1100 745"><rect width="100%" height="100%" fill="white"/>
+<rect x="7" y="20" width="182" height="55" rx="12" fill="#edf6f5" stroke="#176a70" stroke-width="2"/>
+<text x="98" y="48.0" font-family="Arial,sans-serif" font-size="18" font-weight="700" fill="#19354b" text-anchor="middle" dominant-baseline="central">Conductor</text>
+<polyline points="98,75 98,720" fill="none" stroke="#526776" stroke-width="2" stroke-dasharray="8 6"/>
+<rect x="281" y="20" width="182" height="55" rx="12" fill="#edf6f5" stroke="#176a70" stroke-width="2"/>
+<text x="372" y="48.0" font-family="Arial,sans-serif" font-size="18" font-weight="700" fill="#19354b" text-anchor="middle" dominant-baseline="central">Portal Django</text>
+<polyline points="372,75 372,720" fill="none" stroke="#526776" stroke-width="2" stroke-dasharray="8 6"/>
+<rect x="577" y="20" width="182" height="55" rx="12" fill="#edf6f5" stroke="#176a70" stroke-width="2"/>
+<text x="668" y="48.0" font-family="Arial,sans-serif" font-size="18" font-weight="700" fill="#19354b" text-anchor="middle" dominant-baseline="central">Servicio de ingesta</text>
+<polyline points="668,75 668,720" fill="none" stroke="#526776" stroke-width="2" stroke-dasharray="8 6"/>
+<rect x="893" y="20" width="182" height="55" rx="12" fill="#edf6f5" stroke="#176a70" stroke-width="2"/>
+<text x="984" y="48.0" font-family="Arial,sans-serif" font-size="18" font-weight="700" fill="#19354b" text-anchor="middle" dominant-baseline="central">MySQL</text>
+<polyline points="984,75 984,720" fill="none" stroke="#526776" stroke-width="2" stroke-dasharray="8 6"/>
+<polyline points="98,128 372,128" fill="none" stroke="#526776" stroke-width="2" />
+<polyline points="361.1946347717679,133.21958640933477 372,128 361.1946347717679,122.78041359066523" fill="none" stroke="#526776" stroke-width="2" />
+<text x="235.0" y="111.0" font-family="Arial,sans-serif" font-size="17" font-weight="400" fill="#19354b" text-anchor="middle" dominant-baseline="central">Abrir ruta seleccionada</text>
+<polyline points="372,182 984,182" fill="none" stroke="#526776" stroke-width="2" />
+<polyline points="973.1946347717678,187.21958640933477 984,182 973.1946347717678,176.78041359066523" fill="none" stroke="#526776" stroke-width="2" />
+<text x="678.0" y="165.0" font-family="Arial,sans-serif" font-size="17" font-weight="400" fill="#19354b" text-anchor="middle" dominant-baseline="central">Consultar asignaciones activas del camión</text>
+<polyline points="984,229 372,229" fill="none" stroke="#526776" stroke-width="2" stroke-dasharray="8 6"/>
+<polyline points="382.8053652282321,223.78041359066523 372,229 382.8053652282321,234.21958640933477" fill="none" stroke="#526776" stroke-width="2" />
+<text x="678.0" y="212.0" font-family="Arial,sans-serif" font-size="17" font-weight="400" fill="#19354b" text-anchor="middle" dominant-baseline="central">Sensores de la ruta</text>
+<polyline points="372,275 98,275" fill="none" stroke="#526776" stroke-width="2" stroke-dasharray="8 6"/>
+<polyline points="108.80536522823212,269.78041359066526 98,275 108.80536522823212,280.21958640933474" fill="none" stroke="#526776" stroke-width="2" />
+<text x="235.0" y="258.0" font-family="Arial,sans-serif" font-size="17" font-weight="400" fill="#19354b" text-anchor="middle" dominant-baseline="central">Mostrar selector</text>
+<polyline points="98,327 372,327" fill="none" stroke="#526776" stroke-width="2" />
+<polyline points="361.1946347717679,332.21958640933474 372,327 361.1946347717679,321.78041359066526" fill="none" stroke="#526776" stroke-width="2" />
+<text x="235.0" y="310.0" font-family="Arial,sans-serif" font-size="17" font-weight="400" fill="#19354b" text-anchor="middle" dominant-baseline="central">Enviar sensor y temperatura</text>
+<polyline points="372,377 668,377" fill="none" stroke="#526776" stroke-width="2" />
+<polyline points="657.1946347717678,382.21958640933474 668,377 657.1946347717678,371.78041359066526" fill="none" stroke="#526776" stroke-width="2" />
+<text x="520.0" y="360.0" font-family="Arial,sans-serif" font-size="17" font-weight="400" fill="#19354b" text-anchor="middle" dominant-baseline="central">Validar conductor, ruta y sensor</text>
+<rect x="24" y="405" width="1050" height="289" rx="0" fill="white" stroke="#526776" stroke-width="2"/>
+<polyline points="98,407 98,694" fill="none" stroke="#526776" stroke-width="2" stroke-dasharray="8 6"/>
+<polyline points="372,407 372,694" fill="none" stroke="#526776" stroke-width="2" stroke-dasharray="8 6"/>
+<polyline points="668,407 668,694" fill="none" stroke="#526776" stroke-width="2" stroke-dasharray="8 6"/>
+<polyline points="984,407 984,694" fill="none" stroke="#526776" stroke-width="2" stroke-dasharray="8 6"/>
+<text x="63" y="427.0" font-family="Arial,sans-serif" font-size="19" font-weight="700" fill="#19354b" text-anchor="middle" dominant-baseline="central">alt</text>
+<text x="315" y="429.0" font-family="Arial,sans-serif" font-size="18" font-weight="700" fill="#19354b" text-anchor="middle" dominant-baseline="central">[captura válida]</text>
+<polyline points="668,483 984,483" fill="none" stroke="#526776" stroke-width="2" />
+<polyline points="973.1946347717678,488.21958640933474 984,483 973.1946347717678,477.78041359066526" fill="none" stroke="#526776" stroke-width="2" />
+<text x="826.0" y="466.0" font-family="Arial,sans-serif" font-size="17" font-weight="400" fill="#19354b" text-anchor="middle" dominant-baseline="central">Guardar UUID y evaluar racha</text>
+<polyline points="984,530 668,530" fill="none" stroke="#526776" stroke-width="2" stroke-dasharray="8 6"/>
+<polyline points="678.8053652282322,524.7804135906653 668,530 678.8053652282322,535.2195864093347" fill="none" stroke="#526776" stroke-width="2" />
+<text x="826.0" y="513.0" font-family="Arial,sans-serif" font-size="17" font-weight="400" fill="#19354b" text-anchor="middle" dominant-baseline="central">Commit</text>
+<polyline points="668,574 372,574" fill="none" stroke="#526776" stroke-width="2" stroke-dasharray="8 6"/>
+<polyline points="382.8053652282321,568.7804135906653 372,574 382.8053652282321,579.2195864093347" fill="none" stroke="#526776" stroke-width="2" />
+<text x="520.0" y="557.0" font-family="Arial,sans-serif" font-size="17" font-weight="400" fill="#19354b" text-anchor="middle" dominant-baseline="central">Confirmar captura</text>
+<polyline points="24,596 1074,596" fill="none" stroke="#526776" stroke-width="2" stroke-dasharray="8 6"/>
+<text x="290" y="619.0" font-family="Arial,sans-serif" font-size="18" font-weight="700" fill="#19354b" text-anchor="middle" dominant-baseline="central">[asignación o dato inválidos]</text>
+<polyline points="668,663 372,663" fill="none" stroke="#526776" stroke-width="2" stroke-dasharray="8 6"/>
+<polyline points="382.8053652282321,657.7804135906653 372,663 382.8053652282321,668.2195864093347" fill="none" stroke="#526776" stroke-width="2" />
+<text x="520.0" y="646.0" font-family="Arial,sans-serif" font-size="17" font-weight="400" fill="#19354b" text-anchor="middle" dominant-baseline="central">Informar error de validación</text>
+<polyline points="372,723 98,723" fill="none" stroke="#526776" stroke-width="2" stroke-dasharray="8 6"/>
+<polyline points="108.80536522823212,717.7804135906653 98,723 108.80536522823212,728.2195864093347" fill="none" stroke="#526776" stroke-width="2" />
+<text x="235.0" y="706.0" font-family="Arial,sans-serif" font-size="17" font-weight="400" fill="#19354b" text-anchor="middle" dominant-baseline="central">Volver a la misma ruta</text>
+</svg>

@@ -49,3 +49,20 @@ class Delivery(AuditedModel):
     evidence = models.FileField(upload_to="evidencias/", blank=True)
     completed_at = models.DateTimeField(null=True, blank=True)
     def __str__(self): return f"{self.client} ({self.route.code})"
+
+
+class OrderLine(models.Model):
+    class Product(models.TextChoices):
+        SAL = "SAL", "Salmón congelado"
+        CEN = "CEN", "Centolla congelada"
+        MER = "MER", "Merluza congelada"
+
+    delivery = models.ForeignKey(Delivery, related_name="lines", on_delete=models.CASCADE)
+    product = models.CharField(max_length=3, choices=Product.choices)
+    kg = models.PositiveSmallIntegerField()
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["delivery", "product"], name="uq_order_product"),
+            models.CheckConstraint(condition=Q(kg__gte=1, kg__lte=10000), name="ck_order_line_kg"),
+        ]

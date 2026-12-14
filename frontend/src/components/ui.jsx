@@ -1,14 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { api, errorMessage, listAll } from '../api/client.js';
 
-export const dateText = value => value ? new Intl.DateTimeFormat('es-CL', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(value)) : '—';
+import {iso} from '../dates.js';
+export {dateText, localDateTime, today, iso} from '../dates.js';
 export const tempText = value => value == null ? '—' : Number(value).toFixed(1) + ' °C';
-export const localDateTime = (date = new Date()) => new Date(date.getTime() - date.getTimezoneOffset()*60000).toISOString().slice(0,16);
-export const today = () => localDateTime().slice(0,10);
-export const iso = value => value ? new Date(value).toISOString() : null;
-export const labels = { NORMAL:'Normal', PRECAUCION:'Desviación', DESVIACION:'Desviación', ALERTA_CRITICA:'Crítica', CADENA_ROTA:'Riesgo de pérdida', RUPTURA_CADENA:'Riesgo de pérdida', SIN_DATOS:'Sin datos', SIN_MONITOREO:'Sin monitoreo', ABIERTA:'Abiertas (pendientes y en atención)', PENDIENTE:'Pendiente', EN_ATENCION:'En atención', RESUELTA:'Resuelta', ACTIVO:'Activo', INACTIVO:'Inactivo', MANTENIMIENTO:'Mantenimiento', ACTIVA:'Activa', RECUPERADA:'Recuperada', LEGACY:'Heredado', CRITICA:'Crítica', RIESGO_PERDIDA:'Riesgo de pérdida' };
+
+export const labels = { BODEGA:'En bodega', RUTA:'En ruta', ENTREGADO:'Entregado conforme', RECHAZADO:'Rechazado',  NORMAL:'Normal', PRECAUCION:'Desviación', DESVIACION:'Desviación', ALERTA_CRITICA:'Crítica', CADENA_ROTA:'Riesgo de pérdida', RUPTURA_CADENA:'Riesgo de pérdida', SIN_DATOS:'Sin datos', SIN_MONITOREO:'Sin monitoreo', ABIERTA:'Abiertas (pendientes y en atención)', PENDIENTE:'Pendiente', EN_ATENCION:'En atención', RESUELTA:'Resuelta', ACTIVO:'Activo', INACTIVO:'Inactivo', MANTENIMIENTO:'Mantenimiento', ACTIVA:'Activa', RECUPERADA:'Recuperada', LEGACY:'Heredado', CRITICA:'Crítica', RIESGO_PERDIDA:'Riesgo de pérdida' };
 export function Status({ value }) {
-  const tone = ['NORMAL','RESUELTA','RECUPERADA','ACTIVO'].includes(value) ? 'green' : ['ALERTA_CRITICA','CADENA_ROTA','RUPTURA_CADENA','RIESGO_PERDIDA','CRITICA','ACTIVA'].includes(value) ? 'red' : ['PRECAUCION','DESVIACION','PENDIENTE','EN_ATENCION','MANTENIMIENTO'].includes(value) ? 'amber' : 'gray';
+  const tone = ['NORMAL','RESUELTA','RECUPERADA','ACTIVO','ENTREGADO'].includes(value) ? 'green' : ['ALERTA_CRITICA','CADENA_ROTA','RUPTURA_CADENA','RIESGO_PERDIDA','CRITICA','ACTIVA','RECHAZADO'].includes(value) ? 'red' : ['PRECAUCION','DESVIACION','PENDIENTE','EN_ATENCION','MANTENIMIENTO','RUTA'].includes(value) ? 'amber' : 'gray';
   return <span className={'status '+tone}>{labels[value] || value || '—'}</span>;
 }
 export function Message({ error, success }) {
@@ -55,10 +54,18 @@ export function Table({ columns, rows, loading, empty='No hay registros para mos
     {!rows.length && <tr><td colSpan={columns.length} className="empty">{loading?'Cargando registros…':empty}</td></tr>}
   </tbody></table></div>;
 }
-export function Pagination({ data, page, setPage }) {
-  return <div className="pagination"><span>{data?.count ?? '—'} registros · Página {page}</span><button className="secondary" disabled={!data?.previous} onClick={()=>setPage(page-1)}>Anterior</button><button className="secondary" disabled={!data?.next} onClick={()=>setPage(page+1)}>Siguiente</button></div>;
+export function Pagination({ data, page, setPage, pageSize=10 }) {
+  return <div className="pagination"><span>{data?.count ?? '—'} registros · Página {page}{data && ' de '+Math.max(1,Math.ceil(data.count/pageSize))}</span><button className="secondary" disabled={!data?.previous} onClick={()=>setPage(page-1)}>Anterior</button><button className="secondary" disabled={!data?.next} onClick={()=>setPage(page+1)}>Siguiente</button></div>;
 }
-export function Field({ label, children }) { return <label className="field"><span>{label}</span>{children}</label>; }
+export function Field({label, children}) {
+  const dateInput = children?.type === 'input' && children.props.type === 'datetime-local';
+  return <label className="field"><span>{label}{dateInput ? ' · hora de Chile' : ''}</span>
+    {dateInput ? React.cloneElement(children, {onChange:e=>{
+      const v=e.target.value;
+      e.target.setCustomValidity(v && !iso(v) ? 'Esta hora no existe en Santiago por el cambio de horario.' : '');
+      children.props.onChange?.(e);
+    }}) : children}</label>;
+}
 export function Select({ options, value, onChange, placeholder='Seleccione…', ...props }) {
   return <select value={value ?? ''} onChange={e=>onChange(e.target.value)} {...props}><option value="">{placeholder}</option>{options.map(o=><option key={o.value} value={o.value}>{o.label}</option>)}</select>;
 }

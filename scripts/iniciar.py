@@ -47,6 +47,7 @@ def credentials_banner(profile):
     from scripts.demo_profile import USERS
     users = get_user_model().objects.in_bulk(USERS, field_name="username")
     print("\nCredenciales de demostración\n")
+    print("Recuperación: usuario@demo.invalid. Buzón local de prueba:", os.environ["FRIOTRACK_MAILBOX"])
     print(f"  {'Rol':<15} {'Usuario':<16} Contraseña")
     for username, role in USERS.items():
         user = users.get(username)
@@ -151,6 +152,12 @@ def run():
                     with redirect_stdout(StringIO()):
                         users = profile["users"]
                         initialize_accounts(users["administrador"], users["gerencia"], users["hernan"])
+                from tracker.demo_manifest import complete_demo_manifest, ensure_driver_demo_today
+                marker = directory / "manifiesto-demo-v2"
+                if not marker.exists():
+                    complete_demo_manifest()
+                    marker.touch()
+                ensure_driver_demo_today()
                 banner = lambda: credentials_banner(profile)
             if args.verificar:
                 print("[3/3] Verificando el proyecto…", flush=True)

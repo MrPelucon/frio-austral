@@ -1,0 +1,1 @@
+Edge y MySQL de prueba. Un solo inicio de sesión de administrador. Menú → Pedidos y productos → alta con 12 kg de salmón y 4 kg de centolla → recarga con pedido persistido → Atrás al dashboard. Sin salida al acceso de Django ni excepciones de interfaz.

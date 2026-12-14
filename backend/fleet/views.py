@@ -1,5 +1,6 @@
 from django.db import transaction
-from django.db.models import OuterRef, Subquery
+from django.db.models import OuterRef, Subquery, Value
+from django.db.models.functions import Coalesce, Concat, NullIf, Trim
 from datetime import timedelta
 from friotrack.thermal_rules import MAX_GAP_SECONDS
 from django.utils import timezone
@@ -13,7 +14,7 @@ from accounts.permissions import allowed, visible_routes
 from api.permissions import BusinessPermission
 from api.filters import apply_filters
 from api.utils import domain_call
-from tracker.models import Truck, Route, TemperatureReading, ThermalAlert
+from tracker.models import Truck, Route, TemperatureReading, ThermalAlert, Delivery
 from incidents.models import Incident
 from tracker.thermal import current_route_state
 from monitoring.models import SensorAssignment
@@ -67,7 +68,7 @@ class BranchViewSet(CatalogViewSet):
 
 class TruckViewSet(CatalogViewSet):
     serializer_class = TruckSerializer
-    permission_map = {**PERMISSIONS, "thermal": READ}
+    permission_map = {**PERMISSIONS, "thermal": READ, "cargo": ("view_all_routes", "view_own_routes", "manage_fleet")}
 
     def get_queryset(self):
         now = timezone.now()
@@ -77,7 +78,8 @@ class TruckViewSet(CatalogViewSet):
             routes = visible_routes(self.request.user, routes.filter(date=timezone.localdate()))
         current = routes.filter(truck_id=OuterRef("pk")).order_by("-date", "-pk")
         qs = Truck.objects.select_related("branch").annotate(current_route_id=Subquery(current.values("pk")[:1]),
-            assigned_driver_id=Subquery(current.values("driver_id")[:1])).order_by("code")
+            assigned_driver_id=Subquery(current.values("driver_id")[:1]),
+            assigned_driver_name=Subquery(current.annotate(label=Coalesce(NullIf(Trim(Concat("driver__first_name", Value(" "), "driver__last_name")), Value("")), "driver__username")).values("label")[:1])).order_by("code")
         if not global_access:
             qs = qs.filter(pk__in=routes.values("truck_id"))
         if "is_active" in self.request.query_params:
@@ -104,6 +106,20 @@ class TruckViewSet(CatalogViewSet):
         return context
 
     @action(detail=True, methods=["get"])
+    def cargo(self, request, pk=None):
+        truck = self.get_object()
+        routes = Route.objects.filter(truck=truck, pk=truck.current_route_id)
+        if not allowed(request.user, "manage_fleet"):
+            routes = visible_routes(request.user, routes)
+        deliveries = Delivery.objects.filter(route__in=routes).prefetch_related("lines").order_by("priority", "pk")
+        page = self.paginate_queryset(deliveries)
+        return self.get_paginated_response([{
+            "id": d.pk, "client": d.client, "address": d.address, "state": d.get_state_display(),
+            "description": d.description, "lines": [{"product": line.get_product_display(), "kg": line.kg}
+                for line in d.lines.all()]
+        } for d in page])
+
+    @action(detail=True, methods=["get"])
     def thermal(self, request, pk=None):
         truck = self.get_object()
         route = Route.objects.select_related("driver").filter(pk=truck.current_route_id).first()
@@ -121,7 +137,7 @@ class TruckViewSet(CatalogViewSet):
             last = readings.filter(assignment=assignment).first()
             fresh = bool(last and last.recorded_at >= now-timedelta(seconds=MAX_GAP_SECONDS))
             connected = assignment.sensor.status == "ACTIVO" and fresh
-            sensor_rows.append({"id": assignment.pk, "code": assignment.sensor.code,
+            sensor_rows.append({"id": assignment.pk, "sensor_id": assignment.sensor_id, "code": assignment.sensor.code,
                 "status": assignment.sensor.status, "monitoring_ok": connected,
                 "temperature_c": last.temperature_c if last else None,
                 "recorded_at": last.recorded_at if last else None,

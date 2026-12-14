@@ -1,0 +1,9 @@
+Microsoft Edge · demo MySQL aislada · perfil temporal · zona del navegador UTC
+APROBADA · Estados operativos y paginación. El filtro En ruta devuelve 18 camiones en dos páginas.
+APROBADA · Atrás regresa del listado filtrado al dashboard.
+APROBADA · Edición de sensor persistida. Atrás cierra el editor y conserva el catálogo.
+APROBADA · Historial filtrado por el termómetro seleccionado y fecha DD/MM/AAAA HH:mm con el navegador en UTC.
+APROBADA · Directorio de choferes con nombre, contacto, camión, ruta y edición autorizada.
+APROBADA · CAM-12 muestra chofer, destinatario y carga de 80 kg de centolla y 120 kg de salmón.
+APROBADA · MFA activado y exigido al iniciar sesión. Recuperación recibida en el buzón local, contraseña reemplazada y MFA conservado.
+Sin excepciones JavaScript detectadas.

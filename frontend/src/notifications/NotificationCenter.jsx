@@ -3,13 +3,14 @@ import {createPortal} from 'react-dom';
 import {useNotifications} from './useNotifications.js';
 import {notificationHref} from './notificationPolicy.js';
 
+import {dateText} from '../dates.js';
 const levels={critical:'Crítico',warning:'Advertencia',info:'Informativo'};
 function Bell(){
   return <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>;
 }
 function NoticeTime({item}){
   return <span className="notice-time">{item.occurred_at
-    ?new Date(item.occurred_at).toLocaleString('es-CL')
+    ?dateText(item.occurred_at)
     :'Condición actual'}</span>;
 }
 function CriticalToast({item,onDismiss,onRead}){
@@ -48,7 +49,7 @@ export default function NotificationCenter({userId}){
         </article>;})}
         {!visible.length&&<p className="notification-empty">{n.loading?'Consultando avisos…':n.error?'No se pudo actualizar la lista.':'No hay notificaciones para este filtro.'}</p>}
       </div>
-      <div className="notification-footer">{n.checkedAt?'Última consulta: '+new Date(n.checkedAt).toLocaleTimeString('es-CL'):'Esperando conexión'} · Cada 5 s</div>
+      <div className="notification-footer">{n.checkedAt?'Última consulta: '+dateText(n.checkedAt):'Esperando conexión'} · Cada 5 s</div>
     </section>}
     {createPortal(<div className="notification-toasts" aria-label="Avisos críticos emergentes">
       {n.toasts.map(item=><CriticalToast key={item.id} item={item} onDismiss={n.dismiss} onRead={n.read}/>)}

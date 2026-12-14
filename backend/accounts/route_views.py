@@ -24,9 +24,14 @@ class RoutePermission(BasePermission):
 class RouteSerializer(serializers.ModelSerializer):
     truck_code = serializers.CharField(source="truck.code", read_only=True)
 
+    driver_name = serializers.SerializerMethodField()
+
+    def get_driver_name(self, obj):
+        return obj.driver.get_full_name() or obj.driver.get_username()
+
     class Meta:
         model = Route
-        fields = ("id", "code", "name", "truck", "truck_code", "driver", "date", "is_active", "started_at", "ended_at")
+        fields = ("id", "code", "name", "truck", "truck_code", "driver", "driver_name", "date", "is_active", "started_at", "ended_at")
         read_only_fields = ("id", "truck_code")
 
     def validate(self, data):

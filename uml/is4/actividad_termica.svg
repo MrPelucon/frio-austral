@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="862" viewBox="0 0 1100 862"><rect width="100%" height="100%" fill="white"/>
+<ellipse cx="520" cy="23" rx="9" ry="9" fill="#edf6f5" stroke="#176a70" stroke-width="2"/>
+<circle cx="520" cy="23" r="9" fill="#19354b"/>
+<polyline points="520,32 520,59" fill="none" stroke="#526776" stroke-width="2" />
+<polyline points="514.7804135906653,48.19463477176788 520,59 525.2195864093347,48.19463477176788" fill="none" stroke="#526776" stroke-width="2" />
+<rect x="210.0" y="59.0" width="620" height="58" rx="12" fill="#edf6f5" stroke="#176a70" stroke-width="2"/>
+<text x="520" y="88.0" font-family="Arial,sans-serif" font-size="20" font-weight="400" fill="#19354b" text-anchor="middle" dominant-baseline="central">Recibir muestra identificada y validar su origen</text>
+<polyline points="520,117 520,143" fill="none" stroke="#526776" stroke-width="2" />
+<polyline points="514.7804135906653,132.19463477176788 520,143 525.2195864093347,132.19463477176788" fill="none" stroke="#526776" stroke-width="2" />
+<polyline points="520,143.0 698.0,187 520,231.0 342.0,187 520,143.0" fill="none" stroke="#526776" stroke-width="2" />
+<text x="520" y="187.0" font-family="Arial,sans-serif" font-size="18" font-weight="700" fill="#19354b" text-anchor="middle" dominant-baseline="central">¿Captura válida?</text>
+<polyline points="698,187 811,187" fill="none" stroke="#526776" stroke-width="2" />
+<polyline points="800.1946347717678,192.21958640933477 811,187 800.1946347717678,181.78041359066523" fill="none" stroke="#526776" stroke-width="2" />
+<text x="755" y="165.0" font-family="Arial,sans-serif" font-size="18" font-weight="400" fill="#19354b" text-anchor="middle" dominant-baseline="central">[no]</text>
+<rect x="813.0" y="156.0" width="262" height="62" rx="12" fill="#edf6f5" stroke="#176a70" stroke-width="2"/>
+<text x="944" y="187.0" font-family="Arial,sans-serif" font-size="20" font-weight="400" fill="#19354b" text-anchor="middle" dominant-baseline="central">Rechazar la muestra</text>
+<polyline points="944,218 944,793 532,793" fill="none" stroke="#526776" stroke-width="2" />
+<polyline points="542.8053652282322,787.7804135906653 532,793 542.8053652282322,798.2195864093347" fill="none" stroke="#526776" stroke-width="2" />
+<polyline points="520,231 520,268" fill="none" stroke="#526776" stroke-width="2" />
+<polyline points="514.7804135906653,257.1946347717679 520,268 525.2195864093347,257.1946347717679" fill="none" stroke="#526776" stroke-width="2" />
+<text x="560" y="247.0" font-family="Arial,sans-serif" font-size="18" font-weight="400" fill="#19354b" text-anchor="middle" dominant-baseline="central">[sí]</text>
+<rect x="195.0" y="268.0" width="650" height="70" rx="12" fill="#edf6f5" stroke="#176a70" stroke-width="2"/>
+<text x="520" y="303.0" font-family="Arial,sans-serif" font-size="20" font-weight="400" fill="#19354b" text-anchor="middle" dominant-baseline="central">Persistir por UUID y evaluar cada sensor por separado</text>
+<polyline points="520,338 520,370" fill="none" stroke="#526776" stroke-width="2" />
+<polyline points="514.7804135906653,359.1946347717679 520,370 525.2195864093347,359.1946347717679" fill="none" stroke="#526776" stroke-width="2" />
+<polyline points="520,370.0 835.0,422 520,474.0 205.0,422 520,370.0" fill="none" stroke="#526776" stroke-width="2" />
+<text x="520" y="422.0" font-family="Arial,sans-serif" font-size="18" font-weight="700" fill="#19354b" text-anchor="middle" dominant-baseline="central">¿Exceso continuo durante más de 15 min?</text>
+<polyline points="205,422 112,422 112,501" fill="none" stroke="#526776" stroke-width="2" />
+<polyline points="106.78041359066523,490.1946347717679 112,501 117.21958640933477,490.1946347717679" fill="none" stroke="#526776" stroke-width="2" />
+<text x="158" y="400.0" font-family="Arial,sans-serif" font-size="18" font-weight="400" fill="#19354b" text-anchor="middle" dominant-baseline="central">[no]</text>
+<rect x="8.0" y="502.0" width="208" height="76" rx="12" fill="#edf6f5" stroke="#176a70" stroke-width="2"/>
+<text x="112" y="528.0" font-family="Arial,sans-serif" font-size="20" font-weight="400" fill="#19354b" text-anchor="middle" dominant-baseline="central">Informar normalidad</text>
+<text x="112" y="552.0" font-family="Arial,sans-serif" font-size="20" font-weight="400" fill="#19354b" text-anchor="middle" dominant-baseline="central">o desviación</text>
+<polyline points="112,578 112,793 508,793" fill="none" stroke="#526776" stroke-width="2" />
+<polyline points="497.1946347717679,798.2195864093347 508,793 497.1946347717679,787.7804135906653" fill="none" stroke="#526776" stroke-width="2" />
+<polyline points="520,474 520,515" fill="none" stroke="#526776" stroke-width="2" />
+<polyline points="514.7804135906653,504.1946347717679 520,515 525.2195864093347,504.1946347717679" fill="none" stroke="#526776" stroke-width="2" />
+<text x="554" y="490.0" font-family="Arial,sans-serif" font-size="18" font-weight="400" fill="#19354b" text-anchor="middle" dominant-baseline="central">[sí]</text>
+<rect x="258.0" y="515.0" width="600" height="90" rx="12" fill="#edf6f5" stroke="#176a70" stroke-width="2"/>
+<text x="558" y="548.0" font-family="Arial,sans-serif" font-size="20" font-weight="400" fill="#19354b" text-anchor="middle" dominant-baseline="central">Registrar un evento por nivel y episodio</text>
+<text x="558" y="572.0" font-family="Arial,sans-serif" font-size="20" font-weight="400" fill="#19354b" text-anchor="middle" dominant-baseline="central">Crítico &gt; −15 °C · Riesgo de pérdida &gt; −12 °C</text>
+<polyline points="520,605 520,650" fill="none" stroke="#526776" stroke-width="2" />
+<polyline points="514.7804135906653,639.1946347717678 520,650 525.2195864093347,639.1946347717678" fill="none" stroke="#526776" stroke-width="2" />
+<rect x="215.0" y="650.0" width="610" height="80" rx="12" fill="#edf6f5" stroke="#176a70" stroke-width="2"/>
+<text x="520" y="678.0" font-family="Arial,sans-serif" font-size="20" font-weight="400" fill="#19354b" text-anchor="middle" dominant-baseline="central">Actualizar incidencia y emitir aviso al confirmar</text>
+<text x="520" y="702.0" font-family="Arial,sans-serif" font-size="20" font-weight="400" fill="#19354b" text-anchor="middle" dominant-baseline="central">la transacción si corresponde</text>
+<polyline points="520,730 520,777" fill="none" stroke="#526776" stroke-width="2" />
+<polyline points="514.7804135906653,766.1946347717678 520,777 525.2195864093347,766.1946347717678" fill="none" stroke="#526776" stroke-width="2" />
+<ellipse cx="520" cy="793" rx="16" ry="16" fill="#edf6f5" stroke="#176a70" stroke-width="2"/>
+<circle cx="520" cy="793" r="9" fill="#19354b"/>
+<text x="550" y="838.0" font-family="Arial,sans-serif" font-size="18" font-weight="400" fill="#19354b" text-anchor="middle" dominant-baseline="central">Una separación mayor a 10 min reinicia la racha. Las muestras simultáneas no suman tiempo.</text>
+</svg>

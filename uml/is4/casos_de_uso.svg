@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="660" viewBox="0 0 1100 660"><rect width="100%" height="100%" fill="white"/>
+<rect x="174" y="15" width="752" height="628" rx="0" fill="white" stroke="#19354b" stroke-width="2"/>
+<text x="550" y="52.0" font-family="Arial,sans-serif" font-size="26" font-weight="700" fill="#19354b" text-anchor="middle" dominant-baseline="central">Frío-Austral Track</text>
+<ellipse cx="84" cy="135" rx="13" ry="13" fill="#edf6f5" stroke="#176a70" stroke-width="2"/>
+<polyline points="84,148 84,184" fill="none" stroke="#526776" stroke-width="2" />
+<polyline points="60,162 108,162" fill="none" stroke="#526776" stroke-width="2" />
+<polyline points="64,210 84,184 104,210" fill="none" stroke="#526776" stroke-width="2" />
+<text x="84" y="243.0" font-family="Arial,sans-serif" font-size="18" font-weight="700" fill="#19354b" text-anchor="middle" dominant-baseline="central">Conductor</text>
+<ellipse cx="84" cy="424" rx="13" ry="13" fill="#edf6f5" stroke="#176a70" stroke-width="2"/>
+<polyline points="84,437 84,473" fill="none" stroke="#526776" stroke-width="2" />
+<polyline points="60,451 108,451" fill="none" stroke="#526776" stroke-width="2" />
+<polyline points="64,499 84,473 104,499" fill="none" stroke="#526776" stroke-width="2" />
+<text x="84" y="521.0" font-family="Arial,sans-serif" font-size="18" font-weight="700" fill="#19354b" text-anchor="middle" dominant-baseline="central">Dispositivo</text>
+<text x="84" y="543.0" font-family="Arial,sans-serif" font-size="18" font-weight="700" fill="#19354b" text-anchor="middle" dominant-baseline="central">de campo</text>
+<ellipse cx="1014" cy="135" rx="13" ry="13" fill="#edf6f5" stroke="#176a70" stroke-width="2"/>
+<polyline points="1014,148 1014,184" fill="none" stroke="#526776" stroke-width="2" />
+<polyline points="990,162 1038,162" fill="none" stroke="#526776" stroke-width="2" />
+<polyline points="994,210 1014,184 1034,210" fill="none" stroke="#526776" stroke-width="2" />
+<text x="1014" y="243.0" font-family="Arial,sans-serif" font-size="18" font-weight="700" fill="#19354b" text-anchor="middle" dominant-baseline="central">Operaciones</text>
+<ellipse cx="1014" cy="424" rx="13" ry="13" fill="#edf6f5" stroke="#176a70" stroke-width="2"/>
+<polyline points="1014,437 1014,473" fill="none" stroke="#526776" stroke-width="2" />
+<polyline points="990,451 1038,451" fill="none" stroke="#526776" stroke-width="2" />
+<polyline points="994,499 1014,473 1034,499" fill="none" stroke="#526776" stroke-width="2" />
+<text x="1014" y="532.0" font-family="Arial,sans-serif" font-size="18" font-weight="700" fill="#19354b" text-anchor="middle" dominant-baseline="central">Administrador</text>
+<ellipse cx="357" cy="116" rx="150" ry="43" fill="#edf6f5" stroke="#176a70" stroke-width="2"/>
+<text x="357" y="103.5" font-family="Arial,sans-serif" font-size="21" font-weight="400" fill="#19354b" text-anchor="middle" dominant-baseline="central">Consultar ruta</text>
+<text x="357" y="128.5" font-family="Arial,sans-serif" font-size="21" font-weight="400" fill="#19354b" text-anchor="middle" dominant-baseline="central">y pedidos propios</text>
+<ellipse cx="357" cy="223" rx="150" ry="43" fill="#edf6f5" stroke="#176a70" stroke-width="2"/>
+<text x="357" y="210.5" font-family="Arial,sans-serif" font-size="21" font-weight="400" fill="#19354b" text-anchor="middle" dominant-baseline="central">Confirmar entrega</text>
+<text x="357" y="235.5" font-family="Arial,sans-serif" font-size="21" font-weight="400" fill="#19354b" text-anchor="middle" dominant-baseline="central">con fotografía</text>
+<ellipse cx="357" cy="354" rx="150" ry="43" fill="#edf6f5" stroke="#176a70" stroke-width="2"/>
+<text x="357" y="341.5" font-family="Arial,sans-serif" font-size="21" font-weight="400" fill="#19354b" text-anchor="middle" dominant-baseline="central">Registrar lectura</text>
+<text x="357" y="366.5" font-family="Arial,sans-serif" font-size="21" font-weight="400" fill="#19354b" text-anchor="middle" dominant-baseline="central">de sensor</text>
+<ellipse cx="357" cy="482" rx="150" ry="43" fill="#edf6f5" stroke="#176a70" stroke-width="2"/>
+<text x="357" y="469.5" font-family="Arial,sans-serif" font-size="21" font-weight="400" fill="#19354b" text-anchor="middle" dominant-baseline="central">Sincronizar cola</text>
+<text x="357" y="494.5" font-family="Arial,sans-serif" font-size="21" font-weight="400" fill="#19354b" text-anchor="middle" dominant-baseline="central">con confirmación</text>
+<ellipse cx="742" cy="116" rx="150" ry="43" fill="#edf6f5" stroke="#176a70" stroke-width="2"/>
+<text x="742" y="103.5" font-family="Arial,sans-serif" font-size="21" font-weight="400" fill="#19354b" text-anchor="middle" dominant-baseline="central">Consultar flota</text>
+<text x="742" y="128.5" font-family="Arial,sans-serif" font-size="21" font-weight="400" fill="#19354b" text-anchor="middle" dominant-baseline="central">y alertas</text>
+<ellipse cx="742" cy="223" rx="150" ry="43" fill="#edf6f5" stroke="#176a70" stroke-width="2"/>
+<text x="742" y="210.5" font-family="Arial,sans-serif" font-size="21" font-weight="400" fill="#19354b" text-anchor="middle" dominant-baseline="central">Atender</text>
+<text x="742" y="235.5" font-family="Arial,sans-serif" font-size="21" font-weight="400" fill="#19354b" text-anchor="middle" dominant-baseline="central">incidencias</text>
+<ellipse cx="742" cy="354" rx="150" ry="43" fill="#edf6f5" stroke="#176a70" stroke-width="2"/>
+<text x="742" y="341.5" font-family="Arial,sans-serif" font-size="21" font-weight="400" fill="#19354b" text-anchor="middle" dominant-baseline="central">Consultar</text>
+<text x="742" y="366.5" font-family="Arial,sans-serif" font-size="21" font-weight="400" fill="#19354b" text-anchor="middle" dominant-baseline="central">certificado PDF</text>
+<ellipse cx="742" cy="482" rx="150" ry="43" fill="#edf6f5" stroke="#176a70" stroke-width="2"/>
+<text x="742" y="469.5" font-family="Arial,sans-serif" font-size="21" font-weight="400" fill="#19354b" text-anchor="middle" dominant-baseline="central">Crear pedido</text>
+<text x="742" y="494.5" font-family="Arial,sans-serif" font-size="21" font-weight="400" fill="#19354b" text-anchor="middle" dominant-baseline="central">desde el catálogo</text>
+<ellipse cx="742" cy="584" rx="150" ry="43" fill="#edf6f5" stroke="#176a70" stroke-width="2"/>
+<text x="742" y="571.5" font-family="Arial,sans-serif" font-size="21" font-weight="400" fill="#19354b" text-anchor="middle" dominant-baseline="central">Gestionar roles</text>
+<text x="742" y="596.5" font-family="Arial,sans-serif" font-size="21" font-weight="400" fill="#19354b" text-anchor="middle" dominant-baseline="central">y permisos</text>
+<polyline points="108,162 144,162 192,116 207,116" fill="none" stroke="#526776" stroke-width="2" />
+<polyline points="108,162 144,162 192,223 207,223" fill="none" stroke="#526776" stroke-width="2" />
+<polyline points="108,162 144,162 192,354 207,354" fill="none" stroke="#526776" stroke-width="2" />
+<polyline points="108,451 145,451 189,354 207,354" fill="none" stroke="#526776" stroke-width="2" />
+<polyline points="108,451 145,451 189,482 207,482" fill="none" stroke="#526776" stroke-width="2" />
+<polyline points="990,162 965,162 910,116 892,116" fill="none" stroke="#526776" stroke-width="2" />
+<polyline points="990,162 965,162 910,223 892,223" fill="none" stroke="#526776" stroke-width="2" />
+<polyline points="990,162 965,162 910,354 892,354" fill="none" stroke="#526776" stroke-width="2" />
+<polyline points="990,451 962,451 913,482 892,482" fill="none" stroke="#526776" stroke-width="2" />
+<polyline points="990,451 962,451 913,584 892,584" fill="none" stroke="#526776" stroke-width="2" />
+</svg>
