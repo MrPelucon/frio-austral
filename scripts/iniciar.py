@@ -99,6 +99,8 @@ def verify():
 def run():
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--diagnosticar", nargs="?", const="demo", choices=("demo", "existente"),
+                      help="Diagnóstico de solo lectura de la demo o del servidor local configurado.")
     mode.add_argument("--preparar", action="store_true", help="Configurar y aprovisionar una base MySQL/MariaDB local.")
     mode.add_argument("--migrar", action="store_true", help="Aplicar migraciones en la base local configurada, previa confirmación.")
     mode.add_argument("--detectar", action="store_true", help="Detectar instalaciones y servidores locales sin modificarlos.")
@@ -113,6 +115,9 @@ def run():
     args = parser.parse_args()
     if (args.puerto or args.comprobar_configuracion) and not args.detectar:
         parser.error("--puerto y --comprobar-configuracion requieren --detectar.")
+    if args.diagnosticar:
+        from scripts.database.diagnostics import report
+        sys.exit(report(ROOT, args.diagnosticar))
     if args.detectar:
         from scripts.database.configuration import parse_port
         from scripts.database.discovery_cli import report
@@ -203,4 +208,13 @@ if __name__ == "__main__":
         print("\nSistema detenido.")
     except (ValueError, RuntimeError, OSError, subprocess.CalledProcessError) as error:
         print(f"No se pudo completar el inicio: {error}", file=sys.stderr)
+        print("Ejecute INICIAR.bat --diagnosticar demo o --diagnosticar existente.", file=sys.stderr)
+        sys.exit(1)
+    except Exception as error:
+        from scripts.database.errors import format_sql_error, sql_code
+        if type(error).__module__ in {"MySQLdb._exceptions", "django.db.utils"}:
+            print(format_sql_error(sql_code(error)), file=sys.stderr)
+        else:
+            print("No se pudo completar el inicio (" + type(error).__name__ + ").", file=sys.stderr)
+        print("Ejecute INICIAR.bat --diagnosticar demo o --diagnosticar existente.", file=sys.stderr)
         sys.exit(1)

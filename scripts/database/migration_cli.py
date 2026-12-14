@@ -1,7 +1,8 @@
 """Migración explícita de una instalación local existente, sin cargar datos demo."""
-import subprocess
+import os
 import sys
 
+from scripts.database.errors import format_sql_error, sql_code
 from scripts.database.provisioning import check_migration_target, checked_configuration
 from scripts.local_policy import validate_local
 from scripts.local_setup import ROOT, effective_backend_config, yes
@@ -19,25 +20,30 @@ def run():
         print("Migración cancelada sin aplicar cambios.")
         return 1
     # Usa el mismo entorno y archivo .env; no ejecuta el modo demo.
-    subprocess.run([sys.executable, "manage.py", "migrate", "--noinput"],
-                   cwd=ROOT, check=True)
+    sys.path.insert(0, str(ROOT / "backend"))
+    os.environ.setdefault("DJANGO_SETTINGS_MODULE", "core.settings")
+    import django
+    from django.core.management import call_command
+    django.setup()
+    call_command("migrate", interactive=False)
     print("Migraciones completadas. Ejecute INICIAR.bat --existente.")
     return 0
 
 
 def main():
     import MySQLdb
+    from django.db import DatabaseError
+    from django.core.management.base import CommandError
     try:
         return run()
     except (KeyboardInterrupt, EOFError):
         print("Migración cancelada.")
-    except MySQLdb.Error as exc:
-        code = exc.args[0] if exc.args and isinstance(exc.args[0], int) else "desconocido"
-        print(f"No se pudo verificar el destino SQL (código {code}).")
+    except (MySQLdb.Error, DatabaseError) as exc:
+        print(format_sql_error(sql_code(exc)))
     except ValueError as exc:
         print(str(exc))
-    except subprocess.CalledProcessError:
-        print("Falló una migración. Revise el error anterior; no se eliminarán tablas automáticamente.")
+    except CommandError:
+        print("Django rechazó la migración. Revise la configuración y el historial; no se eliminarán tablas automáticamente.")
     return 1
 
 

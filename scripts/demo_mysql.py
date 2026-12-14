@@ -8,6 +8,8 @@ import time
 
 import MySQLdb
 
+from scripts.database.errors import format_sql_error, sql_code
+
 
 def find_server():
     candidates = [shutil.which("mysqld.exe"),
@@ -18,7 +20,8 @@ def find_server():
                                     text=True, errors="replace")
             if result.returncode == 0 and " 8.4." in result.stdout:
                 return Path(candidate).resolve()
-    raise RuntimeError("Instale MySQL Community Server 8.4 o agregue su carpeta bin al PATH.")
+    raise RuntimeError("La demo requiere MySQL Community Server 8.4 en PATH o su ruta habitual. "
+                       "Use --detectar o --preparar si dispone de otro servidor compatible.")
 
 
 def connect(profile, admin=False):
@@ -38,7 +41,11 @@ def running_mysql(binary, directory, profile):
         import tempfile
         with tempfile.TemporaryDirectory(dir=directory, prefix="instalando-") as temporary:
             initial = Path(temporary) / "datos"
-            subprocess.run([*base, "--datadir=" + str(initial), "--initialize"], check=True)
+            try:
+                subprocess.run([*base, "--datadir=" + str(initial), "--initialize"], check=True)
+            except subprocess.CalledProcessError as exc:
+                raise RuntimeError("No se pudo inicializar el directorio MySQL de la demo. "
+                                   "Revise permisos y ejecute --diagnosticar demo.") from exc
             initial.rename(data)
 
     command = [*base, "--datadir=" + str(data), "--bind-address=127.0.0.1",
@@ -57,13 +64,15 @@ def running_mysql(binary, directory, profile):
         command.append("--init-file=" + str(init))
     process = None
     verified = False
+    last_code = None
     try:
         process = subprocess.Popen(command, creationflags=subprocess.CREATE_NEW_PROCESS_GROUP)
         deadline = time.monotonic() + 75
         while process.poll() is None and time.monotonic() < deadline:
             try:
                 connection = connect(profile)
-            except MySQLdb.Error:
+            except MySQLdb.Error as exc:
+                last_code = sql_code(exc)
                 time.sleep(.4)
             else:
                 with connection, connection.cursor() as cursor:
@@ -73,7 +82,10 @@ def running_mysql(binary, directory, profile):
                 verified = True
                 break
         if not verified:
-            raise RuntimeError("MySQL de demostración no inició. Revise " + str(log))
+            detail = format_sql_error(last_code) if last_code is not None else "El servidor no llegó a aceptar conexiones."
+            state = "Terminó el proceso MySQL." if process.poll() is not None else "Se agotó la espera de inicio."
+            raise RuntimeError(f"MySQL de demostración no inició. {state} {detail} "
+                               "Ejecute --diagnosticar demo; no elimine los datos. Registro: " + str(log))
         ready.touch()
         init.unlink(missing_ok=True)
         yield
