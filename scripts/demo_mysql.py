@@ -32,6 +32,10 @@ def connect(profile, admin=False):
 
 @contextmanager
 def running_mysql(binary, directory, profile):
+    from scripts.local_start import port_available
+    if not port_available(profile["port"]):
+        raise RuntimeError("El puerto reservado para la demo está ocupado. Cierre el servicio en conflicto; "
+                           "ejecute --detectar --puerto " + str(profile["port"]) + ". No se modificaron datos.")
     data = directory / "mysql"
     log = directory / "mysql.log"
     base = [str(binary), "--no-defaults", "--basedir=" + str(binary.parent.parent),
