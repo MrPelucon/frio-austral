@@ -2,6 +2,7 @@
 import subprocess
 import sys
 
+from scripts.database.errors import format_sql_error, sql_code
 from scripts.database.provisioning import check_migration_target, checked_configuration
 from scripts.local_policy import validate_local
 from scripts.local_setup import ROOT, effective_backend_config, yes
@@ -32,8 +33,7 @@ def main():
     except (KeyboardInterrupt, EOFError):
         print("Migración cancelada.")
     except MySQLdb.Error as exc:
-        code = exc.args[0] if exc.args and isinstance(exc.args[0], int) else "desconocido"
-        print(f"No se pudo verificar el destino SQL (código {code}).")
+        print(format_sql_error(sql_code(exc)))
     except ValueError as exc:
         print(str(exc))
     except subprocess.CalledProcessError:
