@@ -23,6 +23,15 @@ La interfaz muestra fechas en hora de Santiago. Las tablas operativas y de lectu
 
 Para ver la flota en movimiento, cierre el sistema y ejecute `.\INICIAR.bat --simular` desde PowerShell. Para ejecutar las pruebas y compilar la interfaz, use `.\INICIAR.bat --verificar`. La comprobación de las firmas de los PDF solo se ejecuta en la entrega local que incluye la carpeta `informe/`.
 
+### Detectar servidores locales
+
+Ejecute `.\INICIAR.bat --detectar` para listar instalaciones y puertos locales
+de MySQL/MariaDB antes de iniciar. Use `--puerto 3310` si el servidor escucha
+en un puerto personalizado y `--comprobar-configuracion` para probar la
+cuenta local configurada en backend/.env (requiere dependencias instaladas).
+El inventario no modifica servidores ni datos. Consulte la guía de
+instalación para el alcance y los requisitos.
+
 ## Archivos de entrega
 
 - docs/entrega/instalacion_windows.md — instalación completa, permisos de MySQL y solución de errores.
