@@ -1,6 +1,8 @@
 """Politicas puras y comprobables del instalador."""
 import re
 
+from scripts.database.configuration import MYSQL_ENGINES, mysql_configuration, normalize_engine
+
 
 def safe_identifier(value):
     # Se usa para identificadores SQL (no para valores de datos).
@@ -45,16 +47,15 @@ def write_new(path, contents):
 
 
 def validate_local(config):
-    if (config.get("DB_ENGINE") or "mysql").lower() != "mysql":
-        raise ValueError("El lanzador usa MySQL para la entrega. Configure DB_ENGINE=mysql manualmente.")
-    if (config.get("DB_HOST") or "127.0.0.1") not in {"localhost", "127.0.0.1"}:
-        raise ValueError("El lanzador solo admite MySQL local; use el procedimiento manual para servidores remotos.")
+    if normalize_engine(config.get("DB_ENGINE")) not in MYSQL_ENGINES:
+        raise ValueError("El lanzador admite DB_ENGINE=mysql o mariadb.")
+    database = mysql_configuration(config)
+    if database["DB_HOST"] not in {"localhost", "127.0.0.1"}:
+        raise ValueError("El lanzador solo admite MySQL/MariaDB local; use el procedimiento manual para servidores remotos.")
     if (config.get("DJANGO_DEBUG") or "").lower() not in {"1", "true"}:
         raise ValueError("Este instalador es solo para desarrollo local: DJANGO_DEBUG=1.")
     if len(config.get("DJANGO_SECRET_KEY") or "") < 50:
         raise ValueError("Complete DJANGO_SECRET_KEY con al menos 50 caracteres en backend/.env.")
-    if not all(config.get(key) for key in ("DB_NAME", "DB_USER", "DB_PASSWORD")):
-        raise ValueError("Complete DB_NAME, DB_USER y DB_PASSWORD en backend/.env.")
     if config["DB_USER"].lower() == "root":
         raise ValueError("Use un usuario MySQL dedicado, no root.")
     origins = (config.get("CORS_ALLOWED_ORIGINS") or "").split(",")
