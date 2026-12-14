@@ -6,7 +6,9 @@ import secrets
 import sys
 from scripts.database.configuration import mysql_configuration, parse_port
 from scripts.database.connection import connect_application, connect_server, server_version
-from scripts.local_policy import safe_identifier, render_env, write_new, grant_pattern, validate_local, validate_frontend
+from scripts.database.detector import supported_version
+from scripts.database.provisioning import checked_configuration, provision
+from scripts.local_policy import safe_identifier, render_env, write_new, validate_local, validate_frontend
 
 ROOT = Path(__file__).resolve().parents[1]
 BACKEND_ENV = ROOT / "backend" / ".env"
@@ -66,54 +68,34 @@ def connect(config, database=True):
 
 
 def provision_local(config, tests_only=False):
-    """Accion opt-in de administrador. No altera contrasenas de cuentas existentes."""
-    config = mysql_configuration(config)
-    if config["DB_HOST"] not in {"localhost", "127.0.0.1"}:
-        raise ValueError("El aprovisionamiento automatico solo admite MySQL local.")
-    db = safe_identifier(config["DB_NAME"])
-    user = safe_identifier(config["DB_USER"])
-    if len(db) > 43 or len(user) > 32:
-        raise ValueError("Base: maximo 43 caracteres; usuario MySQL: maximo 32 para aprovisionamiento automatico.")
-    print("Se aprovisionaran permisos para " + user + "@localhost sobre " + ("test_" if tests_only else "") + db + ".")
-    # GRANT usa patrones en el nivel de base de datos; escapar underscores
-    # cuando partial_revokes esta desactivado (modo MySQL habitual).
-    admin_name = input("Usuario administrador MySQL [root]: ").strip() or "root"
-    admin_password = getpass("Contrasena administrativa MySQL (no se guarda): ")
-    connection = connect_server(host=config["DB_HOST"], port=config["DB_PORT"],
+    """Acción explícita de administrador; la clave administrativa no se guarda."""
+    data = checked_configuration(config)
+    db = data["DB_NAME"]
+    include_tests = tests_only or yes("Conceder también permisos sobre test_" + db + " para pruebas Django")
+    print(f"Servidor: {data['DB_HOST']}:{data['DB_PORT']}; base: {db}; usuario: {data['DB_USER']}")
+    if not yes("Autoriza preparar los permisos dedicados en este servidor"):
+        raise ValueError("Aprovisionamiento cancelado sin cambios SQL.")
+    admin_name = input("Usuario administrador SQL [root]: ").strip() or "root"
+    admin_password = getpass("Contraseña administrativa SQL (no se guarda): ")
+    connection = connect_server(host=data["DB_HOST"], port=data["DB_PORT"],
                                 user=admin_name, password=admin_password,
-                                ssl_ca=config["DB_SSL_CA"])
+                                ssl_ca=data["DB_SSL_CA"])
     del admin_password
     try:
-        engine, _ = server_version(connection)
-        if engine == "mariadb":
-            raise ValueError("El aprovisionamiento automatico de MariaDB corresponde a la fase 3. "
-                             "Prepare la base y el usuario con su administrador SQL y vuelva a ejecutar SETUP.")
-        with connection.cursor() as cur:
-            if not tests_only:
-                cur.execute("CREATE DATABASE IF NOT EXISTS " + chr(96) + db + chr(96)
-                            + " CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci")
-                cur.execute("CREATE USER IF NOT EXISTS %s@'localhost' IDENTIFIED BY %s",
-                            (user, config["DB_PASSWORD"]))
-            # Verificar cuenta efectiva antes de conceder privilegios.
-            app = connect(config, database=False)
-            try:
-                with app.cursor() as check:
-                    check.execute("SELECT CURRENT_USER()")
-                    if check.fetchone()[0] != user + "@localhost":
-                        raise ValueError("La cuenta MySQL efectiva no coincide con usuario@localhost; use Workbench.")
-            finally:
-                app.close()
-            cur.execute("SELECT @@GLOBAL.partial_revokes")
-            partial_revokes = bool(cur.fetchone()[0])
-            def grant(schema):
-                pattern = grant_pattern(schema, partial_revokes)
-                cur.execute("GRANT ALL PRIVILEGES ON " + chr(96) + pattern + chr(96)
-                            + ".* TO %s@'localhost'", (user,))
-            if not tests_only:
-                grant(db)
-            if tests_only or yes("Conceder tambien permisos sobre test_" + db + " para las pruebas Django"):
-                grant("test_" + db)
-        connection.commit()
+        result = provision(connection, data, tests_only=tests_only, include_tests=include_tests)
+        print(f"[OK] {result.engine} {result.version}; cuenta local @{result.account_host}.")
+        print("Permisos concedidos únicamente sobre los esquemas solicitados.")
+    finally:
+        connection.close()
+
+
+def verify_application(config):
+    connection = connect(config)
+    try:
+        engine, version = server_version(connection)
+        if not supported_version(version):
+            raise ValueError("La versión del servidor no cumple el mínimo de Django 5.2.")
+        print(f"[OK] Conexión de aplicación: {engine} {version}.")
     finally:
         connection.close()
 
@@ -126,25 +108,27 @@ def main():
         print("backend/.env existente: se conserva sin cambios.")
     config = effective_backend_config()
     validate_local(config)
+    checked_configuration(config)
     try:
-        connect(config).close()
-        print("Conexion MySQL de aplicacion correcta.")
+        verify_application(config)
     except MySQLdb.Error as exc:
-        print("Conexion MySQL no disponible (codigo " + str(exc.args[0]) + ").")
+        code = exc.args[0] if exc.args else None
+        print("Conexión SQL no disponible (código " + str(code) + ").")
+        if code not in {1044, 1045, 1049, 1130, 1698}:
+            raise ValueError("Revise primero el servicio, puerto, TLS o el error de conexión.") from exc
         if not yes("Crear base y cuenta local si faltan y conceder permisos dedicados"):
-            raise ValueError("Prepare la base y el usuario con MySQL Workbench; vuelva a ejecutar SETUP.")
+            raise ValueError("Prepare la base y el usuario con su administrador SQL; vuelva a ejecutar --preparar.")
         provision_local(config)
-        connect(config).close()
-        print("Conexion MySQL de aplicacion correcta.")
+        verify_application(config)
     else:
-        if yes("Aprovisionar permisos de pruebas MySQL (requiere administrador local)"):
+        if yes("Aprovisionar permisos de pruebas (requiere administrador local)"):
             provision_local(config, tests_only=True)
     if not FRONTEND_ENV.exists():
         write_new(FRONTEND_ENV, FRONTEND_ENV.with_name(".env.example").read_text(encoding="utf-8"))
     else:
         print("frontend/.env existente: se conserva sin cambios.")
     check_frontend()
-    print("Configuracion local lista.")
+    print("Configuración local lista. Ejecute INICIAR.bat --migrar para aplicar el esquema.")
 
 
 def effective_backend_config():
@@ -190,8 +174,8 @@ if __name__ == "__main__":
         # No imprimir SQL ni valores de conexion si el servidor devuelve un error.
         import MySQLdb
         if isinstance(exc, MySQLdb.Error):
-            print("MySQL rechazo la operacion (codigo " + str(exc.args[0]) +
-                  "). Compruebe servicio, permisos, usuario y contrasena en Workbench. No se restablecen cuentas.")
+            print("El servidor SQL rechazó la operación (código " + str(exc.args[0]) +
+                  "). Compruebe servicio, permisos, usuario y contraseña. No se restablecen cuentas. Si hubo DDL parcial, revise y repita.")
         elif isinstance(exc, ValueError):
             print(str(exc))
         else:
