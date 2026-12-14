@@ -8,6 +8,7 @@ from scripts.database.configuration import mysql_configuration, parse_port
 from scripts.database.connection import connect_application, connect_server, server_version
 from scripts.database.detector import supported_version
 from scripts.database.provisioning import checked_configuration, provision
+from scripts.database.errors import format_sql_error, sql_code
 from scripts.local_policy import safe_identifier, render_env, write_new, validate_local, validate_frontend
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -112,8 +113,8 @@ def main():
     try:
         verify_application(config)
     except MySQLdb.Error as exc:
-        code = exc.args[0] if exc.args else None
-        print("Conexión SQL no disponible (código " + str(code) + ").")
+        code = sql_code(exc)
+        print(format_sql_error(code))
         if code not in {1044, 1045, 1049, 1130, 1698}:
             raise ValueError("Revise primero el servicio, puerto, TLS o el error de conexión.") from exc
         if not yes("Crear base y cuenta local si faltan y conceder permisos dedicados"):
@@ -174,8 +175,8 @@ if __name__ == "__main__":
         # No imprimir SQL ni valores de conexion si el servidor devuelve un error.
         import MySQLdb
         if isinstance(exc, MySQLdb.Error):
-            print("El servidor SQL rechazó la operación (código " + str(exc.args[0]) +
-                  "). Compruebe servicio, permisos, usuario y contraseña. No se restablecen cuentas. Si hubo DDL parcial, revise y repita.")
+            print(format_sql_error(sql_code(exc)))
+            print("No se restablecen cuentas. Si hubo DDL parcial, revise y repita.")
         elif isinstance(exc, ValueError):
             print(str(exc))
         else:
