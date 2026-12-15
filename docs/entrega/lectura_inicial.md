@@ -4,10 +4,10 @@ Aplicación de monitoreo térmico de flota. Entrega del 9 de diciembre de 2026. 
 
 ## Inicio en Windows
 
-1. Tenga instalados **Python 3.12**, **Node.js 22.12 o posterior** con npm y **MySQL Community Server 8.4**. Extraiga el ZIP completo.
-2. Abra la carpeta `Frio-Austral-Track` y haga doble clic en **INICIAR.bat**. La primera vez necesita Internet para instalar dependencias. El lanzador prepara MySQL, las tablas y la flota de demostración automáticamente.
-3. Cuando se abra la web, copie de la consola el usuario y la contraseña del rol que desee probar. Aparecen tres cuentas: `administrador`, `gerencia` y `hernan`. La web también está disponible en `http://127.0.0.1:5173/`.
-4. Presione **Enter** en la consola para cerrar. El siguiente doble clic recupera los datos y las contraseñas de esa misma cuenta de Windows.
+1. Tenga instalados **Python 3.12**, **Node.js 22.12 o posterior** con npm y **MySQL 8.0.11+ o MariaDB 10.5+**. Extraiga el ZIP completo.
+2. Abra la carpeta `Frio-Austral-Track` y haga doble clic en **INICIAR.bat**. La primera vez necesita Internet para instalar dependencias. Inicie su servidor local y seleccione la opción 7 del menú. Autorice la creación de una base exclusiva con su cuenta administrativa SQL en el primer inicio. El lanzador prepara las tablas y la flota automáticamente. No requiere MySQL 8.4.
+3. Cuando se abra la web, copie de la consola el usuario y la contraseña del rol que desee probar. Aparecen tres cuentas: `administrador`, `gerencia` y `hernan` (clave inicial de la demo: `DemoSegura123!`). La web también está disponible en `http://127.0.0.1:5173/`.
+4. Presione **Enter** en la consola para cerrar. El siguiente inicio de la demo recupera los datos y las contraseñas de esa misma cuenta de Windows.
 
 Para ver la flota en movimiento, cierre el sistema y ejecute `.\INICIAR.bat --simular` desde PowerShell. Para reproducir las pruebas y comprobar las firmas de los PDF del ZIP, ejecute `.\INICIAR.bat --verificar`.
 

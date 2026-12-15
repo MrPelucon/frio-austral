@@ -1,4 +1,5 @@
 import React,{useState} from 'react';
+import FormModal from './FormModal.jsx';
 import {api} from '../api/client.js';
 import {useCatalog,useMutation,Field,Select,options,Message,Status,Table} from './ui.jsx';
 
@@ -29,8 +30,7 @@ export default function SensorAssignmentPanel({sensor=null,truck=null,onClose,on
     if(sensor&&current?.device_status==='ACTIVO')await change(current,selected.id);
     else if(truck?.is_active)await change(selected,truck.id);
   }
-  return <section className="panel sensor-assignment-panel">
-    <div className="panel-heading"><div><h2>{sensor?'Gestionar flota · '+sensor.code:'Gestionar sensores · '+truck.code}</h2><p className="muted">Asignaciones vigentes e historial protegido.</p></div><button className="secondary small" disabled={mutation.busy} onClick={onClose}>Cerrar</button></div>
+  return <FormModal title={sensor?'Gestionar flota · '+sensor.code:'Gestionar sensores · '+truck.code} description="Asignaciones vigentes e historial protegido." onClose={onClose} busy={mutation.busy}><div className="sensor-assignment-panel">
     <Message error={sensors.error||trucks.error||mutation.error} success={mutation.success}/>
     {sensor&&!current&&!sensors.loading&&!sensors.error&&<p role="status">El sensor ya no está disponible para su cuenta.</p>}
     {sensor&&current&&<div className="assignment-current"><span>Flota actual: <strong>{current.assigned_truck_code||'Sin flota asignada'}</strong></span><Status value={current.status}/>{current.current_assignment_id!=null&&<button className="danger small" disabled={!ready} onClick={()=>change(current,null)}>Desasignar</button>}</div>}
@@ -47,5 +47,5 @@ export default function SensorAssignmentPanel({sensor=null,truck=null,onClose,on
     </form>}
     <p className="muted">No se eliminan mediciones ni asignaciones cerradas. Los cambios de monitoreo se reflejan en la próxima consulta.</p>
     <a className="button secondary small" href="#assignments">Ver historial de asignaciones</a>
-  </section>;
+  </div></FormModal>;
 }

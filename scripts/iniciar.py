@@ -12,6 +12,25 @@ ROOT = Path(__file__).resolve().parents[1]
 WEB = ROOT / "frontend"
 
 
+def install_if_changed(stamp, inputs, command, cwd, version, ready):
+    hashed = hashlib.sha256(version.encode())
+    for path in inputs:
+        hashed.update(path.read_bytes())
+    expected = hashed.hexdigest()
+    if ready and stamp.is_file() and stamp.read_text(encoding="ascii") == expected:
+        return
+    subprocess.run(command, cwd=cwd, check=True)
+    stamp.write_text(expected, encoding="ascii")
+
+def install_python_dependencies():
+    if sys.version_info < (3, 10):
+        raise RuntimeError("Se requiere Python 3.10 o posterior. Se recomienda Python 3.12.")
+    requirements = ROOT / "backend/requirements.txt"
+    install_if_changed(Path(sys.prefix) / ".frio-python", [requirements],
+                       [sys.executable, "-m", "pip", "install", "--quiet", "--disable-pip-version-check",
+                        "-r", str(requirements)], ROOT, sys.version, True)
+
+
 def install_dependencies():
     if sys.version_info < (3, 10):
         raise RuntimeError("Se requiere Python 3.10 o posterior. Se recomienda Python 3.12.")
@@ -22,20 +41,7 @@ def install_dependencies():
     if tuple(map(int, version.split(".")[:2])) < (22, 12):
         raise RuntimeError("Se requiere Node.js 22.12 o posterior.")
 
-    def install_if_changed(stamp, inputs, command, cwd, version, ready):
-        hashed = hashlib.sha256(version.encode())
-        for path in inputs:
-            hashed.update(path.read_bytes())
-        expected = hashed.hexdigest()
-        if ready and stamp.is_file() and stamp.read_text(encoding="ascii") == expected:
-            return
-        subprocess.run(command, cwd=cwd, check=True)
-        stamp.write_text(expected, encoding="ascii")
-
-    requirements = ROOT / "backend/requirements.txt"
-    install_if_changed(Path(sys.prefix) / ".frio-python", [requirements],
-                       [sys.executable, "-m", "pip", "install", "--quiet", "--disable-pip-version-check",
-                        "-r", str(requirements)], ROOT, sys.version, True)
+    install_python_dependencies()
     node_modules = WEB / "node_modules"
     install_if_changed(node_modules / ".frio-node", [WEB / "package.json", WEB / "package-lock.json"],
                        [npm, "ci", "--no-audit", "--no-fund", "--loglevel=error"], WEB, version,
@@ -93,13 +99,47 @@ def verify():
 def run():
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--perfiles", nargs="*", metavar="ACCION", help="Administrar perfiles cifrados de conexión local.")
+    mode.add_argument("--menu", action="store_true", help="Abrir el menú interactivo de inicio.")
+    mode.add_argument("--demo", action="store_true", help="Iniciar la demo automática en MySQL/MariaDB local.")
+    mode.add_argument("--inicializar", action="store_true", help="Inicializar roles y cuentas en una base local nueva.")
+    mode.add_argument("--diagnosticar", nargs="?", const="demo", choices=("demo", "existente"),
+                      help="Diagnóstico de solo lectura de la demo o del servidor local configurado.")
+    mode.add_argument("--preparar", "--configurar", action="store_true", help="Configurar y aprovisionar una base MySQL/MariaDB local.")
+    mode.add_argument("--migrar", action="store_true", help="Aplicar migraciones en la base local configurada, previa confirmación.")
+    mode.add_argument("--detectar", action="store_true", help="Detectar instalaciones y servidores locales sin modificarlos.")
     mode.add_argument("--verificar", action="store_true", help="Ejecutar las pruebas y compilar React.")
     mode.add_argument("--simular", action="store_true", help="Iniciar con simulación de la flota.")
     mode.add_argument("--existente", action="store_true", help="Iniciar usando los .env de la instalación anterior.")
     mode.add_argument("--django", nargs=argparse.REMAINDER, metavar="COMANDO", help="Ejecutar manage.py en la demo.")
     mode.add_argument("--offline", nargs=argparse.REMAINDER, metavar="COMANDO", help="Usar el cliente de campo.")
     parser.add_argument("--sin-navegador", action="store_true", help="Iniciar sin abrir otra pestaña.")
+    parser.add_argument("--puerto", action="append", default=[], metavar="PUERTO", help="Puerto TCP adicional para --detectar o --demo; se puede repetir.")
+    parser.add_argument("--comprobar-configuracion", action="store_true", help="Con --detectar, probar las credenciales del backend/.env local.")
+    parser.add_argument("--ayuda", action="help", help="Mostrar ayuda.")
     args = parser.parse_args()
+    if args.menu and (args.sin_navegador or args.puerto or args.comprobar_configuracion):
+        parser.error("--menu no admite modificadores de otras opciones.")
+    if args.menu or len(sys.argv) == 1:
+        if not sys.stdin.isatty():
+            parser.error("El menú requiere una consola interactiva. Use --existente o --demo explícitamente.")
+        from scripts.launcher_menu import run_menu
+        sys.exit(run_menu(ROOT))
+    if args.comprobar_configuracion and not args.detectar:
+        parser.error("--comprobar-configuracion requiere --detectar.")
+    if args.puerto and not (args.detectar or args.demo):
+        parser.error("--puerto requiere --detectar o --demo.")
+    if args.diagnosticar:
+        from scripts.database.diagnostics import report
+        sys.exit(report(ROOT, args.diagnosticar))
+    if args.detectar:
+        from scripts.database.configuration import parse_port
+        from scripts.database.discovery_cli import report
+        try:
+            ports = [parse_port(port) for port in args.puerto]
+        except ValueError as exc:
+            parser.error(str(exc))
+        sys.exit(report(ROOT, ports, args.comprobar_configuracion))
     if os.name != "nt":
         raise RuntimeError("INICIAR.bat está diseñado para Windows.")
     if args.offline is not None:
@@ -114,35 +154,60 @@ def run():
 
     from contextlib import nullcontext
     from io import StringIO
-    from scripts.demo_profile import exclusive, load_profile, configure_django
+    from scripts.demo_profile import exclusive
+    from scripts.database.demo_external import demo_directory, prepare_demo, configure_django
+    from scripts.database.configuration import parse_port
     from scripts.local_start import serve
-    directory = Path(os.environ.get("FRIOTRACK_DEMO_HOME") or
-                     Path(os.environ["LOCALAPPDATA"]) / "FrioAustralTrack" / "demo-v1").resolve()
+    directory = demo_directory()
     if directory.is_relative_to(ROOT):
         raise RuntimeError("El directorio privado de la demo debe estar fuera del proyecto.")
-    with exclusive(directory):
-        install_dependencies()
+    from scripts.database.profiles import private_home
+    # Bloqueo por copia del proyecto, independiente de FRIOTRACK_DEMO_HOME.
+    with exclusive(private_home(ROOT)), exclusive(directory):
+        if args.perfiles is not None:
+            install_python_dependencies()
+            from scripts.database.profile_cli import run as profile_command
+            sys.exit(profile_command(ROOT, args.perfiles))
+        if args.preparar or args.migrar:
+            install_python_dependencies()
+            module = "scripts.local_setup" if args.preparar else "scripts.database.migration_cli"
+            sys.exit(subprocess.run([sys.executable, "-m", module], cwd=ROOT).returncode)
+        if args.inicializar:
+            install_python_dependencies()
+        else:
+            install_dependencies()
         import django
         from django.core.management import call_command
-        from scripts.demo_mysql import running_mysql, find_server
-        print("[2/3] Preparando MySQL…", flush=True)
-        if args.existente:
+        print("[2/3] Preparando base MySQL/MariaDB…", flush=True)
+        if args.existente or args.inicializar:
             from scripts.local_setup import effective_backend_config, check_frontend
             from scripts.local_policy import validate_local
+            os.environ.pop("FRIOTRACK_DEMO_MODE", None)
             validate_local(effective_backend_config())
             check_frontend()
             database = nullcontext()
         else:
-            binary = find_server()
-            profile = load_profile(directory)
+            profile = prepare_demo(directory, [parse_port(port) for port in args.puerto])
             configure_django(directory, profile)
-            database = running_mysql(binary, directory, profile)
+            database = nullcontext()
         with database:
             sys.path.insert(0, str(ROOT / "backend"))
             os.environ.setdefault("DJANGO_SETTINGS_MODULE", "core.settings")
             django.setup()
-            if args.existente:
-                call_command("migrate", check_unapplied=True, interactive=False, verbosity=0)
+            if args.existente or args.inicializar:
+                try:
+                    call_command("migrate", check_unapplied=True, interactive=False, verbosity=0)
+                except SystemExit as exc:
+                    if exc.code:
+                        raise RuntimeError("Hay migraciones pendientes. Ejecute INICIAR.bat --migrar antes de iniciar o inicializar.") from exc
+                    raise
+                if args.inicializar:
+                    from django.core.management.base import CommandError
+                    try:
+                        call_command("bootstrap_local")
+                    except CommandError as exc:
+                        raise RuntimeError(str(exc)) from exc
+                    return
                 banner = lambda: print("Instalación existente: ingresa con tus credenciales habituales.")
             else:
                 from accounts.management.commands.bootstrap_local import is_empty, initialize_accounts
@@ -175,7 +240,17 @@ if __name__ == "__main__":
     try:
         run()
     except KeyboardInterrupt:
-        print("\nSistema detenido.")
+        print("\nOperación interrumpida.")
+        sys.exit(130)
     except (ValueError, RuntimeError, OSError, subprocess.CalledProcessError) as error:
         print(f"No se pudo completar el inicio: {error}", file=sys.stderr)
+        print("Ejecute INICIAR.bat --diagnosticar demo o --diagnosticar existente.", file=sys.stderr)
+        sys.exit(1)
+    except Exception as error:
+        from scripts.database.errors import format_sql_error, sql_code
+        if type(error).__module__ in {"MySQLdb._exceptions", "django.db.utils"}:
+            print(format_sql_error(sql_code(error)), file=sys.stderr)
+        else:
+            print("No se pudo completar el inicio (" + type(error).__name__ + ").", file=sys.stderr)
+        print("Ejecute INICIAR.bat --diagnosticar demo o --diagnosticar existente.", file=sys.stderr)
         sys.exit(1)

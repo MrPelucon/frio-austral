@@ -1,7 +1,7 @@
 # Simulación autónoma de flota
-La demo genera lecturas reales en MySQL con origen SIMULADA. No es IoT físico. Se usa el servicio register_reading y el motor térmico existente; no se alteran alertas/incidencias manualmente. Cada camión demo posee un perfil independiente y cada sensor una variación reproducible.
+La demo genera lecturas persistidas en MySQL/MariaDB con origen SIMULADA. No es IoT físico. Se usa el servicio register_reading y el motor térmico existente; no se alteran alertas/incidencias manualmente. Cada camión demo posee un perfil independiente y cada sensor una variación reproducible.
 
-Desde PowerShell, en la carpeta del proyecto, ejecute `.\INICIAR.bat --simular`. Una sola consola mantiene MySQL, Django, React y el simulador activos. Presione Enter para cerrar. El registro de simulación está en `%LOCALAPPDATA%\FrioAustralTrack\demo-v1\servicios.log`.
+Desde PowerShell, en la carpeta del proyecto, ejecute `.\INICIAR.bat --simular`. Inicie MySQL/MariaDB antes de ejecutar el lanzador. La consola mantiene Django, React y el simulador activos; no detiene el servidor SQL. Presione Enter para cerrar. El registro de simulación está en `%LOCALAPPDATA%\FrioAustralTrack\demo-v2\servicios.log`.
 
 Para simular únicamente un camión con la aplicación detenida, ejecute `.\INICIAR.bat --django simulate_live --demo --interval 15 --truck CAM-08 --cycles 2`. Repita `--truck` para añadir vehículos. Use `--interval 300` para la cadencia de cinco minutos. La opción `--move` genera cambios de posición ficticios en los camiones en ruta. El modo integrado `--simular` activa el movimiento y usa un intervalo de 15 segundos.
 

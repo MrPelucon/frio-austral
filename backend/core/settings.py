@@ -20,7 +20,9 @@ except ModuleNotFoundError as exc:
             "Instale python-dotenv para cargar backend/.env o configure las variables de entorno."
         ) from exc
 else:
-    load_dotenv(BASE_DIR / ".env", override=False)
+    # La demo tiene configuración propia: nunca incorpora valores del .env de trabajo.
+    if os.environ.get("FRIOTRACK_DEMO_MODE") != "1":
+        load_dotenv(BASE_DIR / ".env", override=False)
 
 
 def required(name):
@@ -90,24 +92,15 @@ TEMPLATES = [{
 }]
 WSGI_APPLICATION = "core.wsgi.application"
 ASGI_APPLICATION = "core.asgi.application"
-DB_ENGINE = os.environ.get("DB_ENGINE", "mysql").lower()
+from scripts.database.configuration import MYSQL_ENGINES, django_database, normalize_engine
+
+DB_ENGINE = normalize_engine(os.environ.get("DB_ENGINE"))
 DB_SSL_CA = os.environ.get("DB_SSL_CA", "").strip()
-if DB_ENGINE == "mysql":
-    mysql_options = {"charset": "utf8mb4", "init_command": "SET sql_mode='STRICT_TRANS_TABLES'"}
-    if DB_SSL_CA:
-        mysql_options["ssl"] = {"ca": DB_SSL_CA}
-        mysql_options["ssl_mode"] = "VERIFY_IDENTITY"
-    DATABASES = {"default": {
-        "ENGINE": "django.db.backends.mysql",
-        "NAME": required("DB_NAME"),
-        "USER": required("DB_USER"),
-        "PASSWORD": required("DB_PASSWORD"),
-        "HOST": os.environ.get("DB_HOST", "127.0.0.1"),
-        "PORT": os.environ.get("DB_PORT", "3306"),
-        "OPTIONS": mysql_options,
-        "CONN_MAX_AGE": 60,
-        "CONN_HEALTH_CHECKS": True,
-    }}
+if DB_ENGINE in MYSQL_ENGINES:
+    try:
+        DATABASES = {"default": django_database(os.environ)}
+    except ValueError as exc:
+        raise ImproperlyConfigured(str(exc)) from exc
 elif DB_ENGINE == "sqlite" and DEBUG:
     # Compatibilidad explícita con el prototipo anterior. No es la BD de entrega.
     DATABASES = {"default": {
@@ -115,7 +108,7 @@ elif DB_ENGINE == "sqlite" and DEBUG:
         "NAME": os.environ.get("SQLITE_PATH") or REPO_DIR / "db.sqlite3",
     }}
 else:
-    raise ImproperlyConfigured("DB_ENGINE debe ser mysql; sqlite solo se admite con DEBUG=1")
+    raise ImproperlyConfigured("DB_ENGINE debe ser mysql o mariadb; sqlite solo se admite con DEBUG=1")
 
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": (
