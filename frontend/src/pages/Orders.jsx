@@ -1,4 +1,5 @@
-import React, {useEffect, useState} from 'react';
+import React, {useState} from 'react';
+import FormModal from '../components/FormModal.jsx';
 import {api} from '../api/client.js';
 import {useAuth} from '../auth/AuthContext.jsx';
 import {Field, Message, PageTitle, Pagination, Select, Table, useCatalog, useMutation, useQuery} from '../components/ui.jsx';
@@ -17,7 +18,7 @@ function OrderForm({catalog, onCancel, onSaved}) {
     });
     if (ok) onSaved(id);
   }
-  return <section className="panel"><h2>Registrar pedido</h2>
+  return <FormModal title="Registrar pedido" onClose={onCancel} busy={save.busy}>
     <Message error={routes.error || save.error}/>
     <form className="form-grid" onSubmit={submit}>
       <Field label="Ruta y camión"><Select required value={form.route} onChange={v=>set('route',v)}
@@ -30,7 +31,7 @@ function OrderForm({catalog, onCancel, onSaved}) {
         <div className="row-actions"><button className="secondary" type="button" disabled={save.busy} onClick={onCancel}>Cancelar</button>
         <button className="primary" disabled={save.busy || routes.loading || !routes.rows.length}>Guardar pedido</button></div></div>
     </form>
-  </section>;
+  </FormModal>;
 }
 
 export default function Orders() {
@@ -39,12 +40,6 @@ export default function Orders() {
   const [creating,setCreating] = useState(false);
   const [notice,setNotice] = useState('');
   const q = useQuery('/api/v1/orders/', {page});
-  useEffect(()=>{
-    if (!creating) return;
-    const close = e=>{e.preventDefault(); setCreating(false);};
-    window.addEventListener('frio-back', close);
-    return ()=>window.removeEventListener('frio-back', close);
-  }, [creating]);
   function saved(id) {
     setCreating(false);
     setNotice('Pedido #'+id+' registrado.');
