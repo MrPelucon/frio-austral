@@ -10,7 +10,7 @@ LOG_PATTERNS = (
     (r"access denied|authentication failed", "El registro contiene un rechazo de autenticación. Revise el perfil de la demo; no borre sus datos."),
     (r"permission denied|access is denied|operating system error number 5", "Posible falta de permisos de Windows sobre la carpeta privada."),
     (r"data dictionary initialization failed|unable to lock|innodb.*corrupt", "Posible problema de archivos InnoDB o del directorio de datos. Conserve una copia y revise el registro original."),
-    (r"unknown variable|unknown option", "Opciones de arranque no reconocidas. Compruebe que la demo usa MySQL 8.4."),
+    (r"unknown variable|unknown option", "Opciones de arranque no reconocidas. Revise la versión y configuración del servidor SQL."),
 )
 
 
