@@ -90,3 +90,13 @@ def test_duplicate_password_assignment_rejected():
 
 def test_project_identity_isolated(tmp_path):
     assert profiles.project_key(tmp_path / "a") != profiles.project_key(tmp_path / "b")
+
+
+@pytest.mark.parametrize("data", [
+    b"DB_PASSWORD='primera\\nsegunda'\n",
+    b"DB_PASSWORD='primera\nsegunda'\n",
+    b"DB_PASSWORD=plain\nDB_PASSWORD=dpapi:v1:YWJj\n",
+])
+def test_ambiguous_password_assignment_never_upgraded(data):
+    with pytest.raises(ValueError):
+        profiles.protect_env_password(data, parse, fake_protect)
