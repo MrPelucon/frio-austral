@@ -10,15 +10,15 @@ El menú del panel abre **Pedidos y productos** con la misma sesión. El adminis
 
 El anexo final del informe explica los diez puntos y la carpeta `docs/is4/revision/` conserva los resultados y capturas. En el dashboard, selecciona un estado de la flota para abrir sus camiones. En **Monitoreo → CAM-12**, mira la carga por destinatario. En **Choferes**, consulta el contacto y la ruta. Desde **Sensores** puedes editar el dispositivo y abrir su historial.
 
-En **Seguridad y MFA**, una persona autenticada puede configurar una aplicación compatible con TOTP y confirmar el primer código. En **Olvidé mi contraseña**, el enlace de un solo uso dura 30 minutos. En la demo, los correos de las tres cuentas principales son `administrador@demo.invalid`, `gerencia@demo.invalid` y `hernan@demo.invalid` si no se ha configurado otra dirección. El buzón se encuentra en `%LOCALAPPDATA%\FrioAustralTrack\demo-v1\correo-demo`. Abre el último mensaje como texto y copia el enlace en el navegador. Un despliegue con SMTP configurado envía el mensaje al correo registrado. La recuperación conserva MFA.
+En **Seguridad y MFA**, una persona autenticada puede configurar una aplicación compatible con TOTP y confirmar el primer código. En **Olvidé mi contraseña**, el enlace de un solo uso dura 30 minutos. En la demo, los correos de las tres cuentas principales son `administrador@demo.invalid`, `gerencia@demo.invalid` y `hernan@demo.invalid` si no se ha configurado otra dirección. El buzón se encuentra en `%LOCALAPPDATA%\FrioAustralTrack\demo-v2\correo-demo`. Abre el último mensaje como texto y copia el enlace en el navegador. Un despliegue con SMTP configurado envía el mensaje al correo registrado. La recuperación conserva MFA.
 
 La interfaz muestra fechas en hora de Santiago. Las tablas operativas y de lecturas muestran diez filas por página. Una demo de un día anterior agrega, si corresponde, una ruta de muestra para Hernán al iniciar en otro día y conserva los despachos previos.
 
 ## Inicio en Windows
 
-1. Instale **Python 3.12**, **Node.js 22.12 o posterior** con npm y un servidor MySQL/MariaDB compatible. MySQL Community Server 8.4 solo es obligatorio para la demo privada.
+1. Instale **Python 3.12**, **Node.js 22.12 o posterior** con npm y un servidor MySQL/MariaDB compatible. La demo utiliza el servidor MySQL/MariaDB local activo; no requiere instalar MySQL 8.4.
 2. Clone el repositorio o extraiga el ZIP. Abra la raíz y haga doble clic en **INICIAR.bat** para abrir el menú.
-3. Para un servidor existente, inícielo y seleccione la opción 3 (asistente de instalación); en ejecuciones posteriores use la opción 1. Para la demo original con las tres cuentas generadas automáticamente, seleccione la opción 7 o ejecute `.\INICIAR.bat --demo`.
+3. Para un servidor existente, inícielo y seleccione la opción 3 (asistente de instalación); en ejecuciones posteriores use la opción 1. Para la demo automática, inicie MySQL/MariaDB y seleccione la opción 7 o ejecute `.\INICIAR.bat --demo`. En el primer inicio autorice la creación de un esquema aislado e introduzca las credenciales administrativas del servidor. Se crean las cuentas `administrador`, `gerencia` y `hernan` con contraseña inicial `DemoSegura123!`, solo para la demo; la consola muestra las credenciales vigentes.
 4. Cuando se abra la web en http://127.0.0.1:5173/, use las cuentas de la instalación elegida. Presione Enter para detener el sistema y regresar al menú; elija 0 para salir.
 
 Para ver la flota en movimiento, cierre el sistema y ejecute `.\INICIAR.bat --simular` desde PowerShell. Para ejecutar las pruebas y compilar la interfaz, use `.\INICIAR.bat --verificar`. La comprobación de las firmas de los PDF solo se ejecuta en la entrega local que incluye la carpeta `informe/`.
@@ -52,7 +52,7 @@ la seguridad y los límites del aprovisionamiento.
 
 ### Diagnosticar errores de conexión
 
-Use `.\INICIAR.bat --diagnosticar demo` para la instancia privada o
+Use `.\INICIAR.bat --diagnosticar demo` para la demo aislada o
 `.\INICIAR.bat --diagnosticar existente` para el servidor local configurado.
 El informe de solo lectura se guarda en
 `%LOCALAPPDATA%\FrioAustralTrack\diagnostico\ultimo.log` sin copiar líneas
@@ -83,7 +83,7 @@ de integración hayan pasado.
 - [Manual definitivo del lanzador](docs/entrega/manual_lanzador.md): instalación por entorno, referencia de comandos, diagnóstico y perfiles.
 - [Cierre y aceptación de compatibilidad](docs/entrega/cierre_compatibilidad.md): arquitectura de las ocho fases, resultados locales, verificación de CI y consolidación.
 
-La rama fase-8-documentacion-final reúne las ocho fases. El resultado de
+La rama fase-9-demo-multimotor reúne las ocho fases y elimina la dependencia obligatoria de MySQL 8.4 en la demo. El resultado de
 integración se debe comprobar en GitHub Actions para el commit que se
 entregue; las pruebas históricas no certifican los cambios nuevos.
 
