@@ -113,11 +113,40 @@ def exercise_django(config):
     print("OK: migraciones y regresiones Django en el motor real.", flush=True)
 
 
+def exercise_demo(admin, config):
+    from scripts.database.demo_external import (
+        new_profile, ensure_unused, create_identity, verify_identity,
+    )
+    from scripts.database.provisioning import provision
+    profile = new_profile(config["DB_ENGINE"], config["DB_PORT"])
+    ensure_unused(admin, profile["config"])
+    provision(admin, profile["config"], include_tests=True)
+    create_identity(profile)
+    assert verify_identity(profile)[0] == config["DB_ENGINE"]
+    env = django_environment(profile["config"])
+    env["FRIOTRACK_DEMO_MODE"] = "1"
+    subprocess.run([sys.executable, "manage.py", "migrate", "--noinput"], env=env, check=True)
+    script = (
+        "from accounts.management.commands.bootstrap_local import is_empty, initialize_accounts; "
+        "from scripts.database.demo_external import DEMO_PASSWORD, USERS; "
+        "from django.contrib.auth import get_user_model; "
+        "from tracker.models import Truck; "
+        "assert is_empty(); "
+        "initialize_accounts(DEMO_PASSWORD, DEMO_PASSWORD, DEMO_PASSWORD); "
+        "assert all(get_user_model().objects.get(username=name).check_password(DEMO_PASSWORD) for name in USERS); "
+        "assert Truck.objects.count() == 35"
+    )
+    subprocess.run([sys.executable, "manage.py", "shell", "-c", script], env=env, check=True)
+    assert verify_identity(profile)[0] == config["DB_ENGINE"]
+    print("OK: demo aislada, tres cuentas iniciales, 35 camiones e identidad persistente.", flush=True)
+
+
 def main():
     config = configuration()
     admin = admin_connection(config)
     try:
         exercise_sql(admin, config)
+        exercise_demo(admin, config)
     finally:
         admin.close()
     exercise_django(config)
