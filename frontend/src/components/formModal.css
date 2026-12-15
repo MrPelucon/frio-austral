@@ -80,7 +80,7 @@
 }
 @media (max-width: 600px), (max-height: 580px) {
   .form-modal, .form-modal-wide {
-    width: min(100% - 1rem, 44rem);
+    width: min(calc(100% - 1rem), 44rem);
     max-height: calc(100dvh - 1rem);
   }
   .form-modal-header { padding: 10px 12px; }
