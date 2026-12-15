@@ -70,6 +70,14 @@ Las nuevas configuraciones protegen la contraseña SQL con DPAPI.
 Los perfiles no sustituyen el respaldo de bases ni de claves de firma;
 consulte la guía de instalación para los límites y recuperación.
 
+### Pruebas de compatibilidad
+
+El flujo GitHub Actions comprueba MySQL 8.0/8.4, MariaDB 10.11/11.4, Linux,
+Windows y React en entornos desechables. Consulte la
+[matriz de compatibilidad](docs/qa/compatibilidad_bases_datos.md) y los
+resultados de Actions. La presencia de la matriz no implica que las pruebas
+de integración hayan pasado.
+
 ## Archivos de entrega
 
 - docs/entrega/instalacion_windows.md — instalación completa, permisos de MySQL y solución de errores.
