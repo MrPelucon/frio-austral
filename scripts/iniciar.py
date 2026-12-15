@@ -234,7 +234,8 @@ if __name__ == "__main__":
     try:
         run()
     except KeyboardInterrupt:
-        print("\nSistema detenido.")
+        print("\nOperación interrumpida.")
+        sys.exit(130)
     except (ValueError, RuntimeError, OSError, subprocess.CalledProcessError) as error:
         print(f"No se pudo completar el inicio: {error}", file=sys.stderr)
         print("Ejecute INICIAR.bat --diagnosticar demo o --diagnosticar existente.", file=sys.stderr)
