@@ -48,7 +48,7 @@ export default function Orders() {
   }
   const catalog = q.data?.catalog || [];
   return <><PageTitle title="Pedidos y productos" description="Consulta la carga y los destinatarios de tus rutas.">
-    {can('manage_fleet') && !creating && <button className="primary" disabled={!catalog.length} onClick={()=>{setNotice('');setCreating(true);}}>Registrar pedido</button>}
+    {can('manage_fleet') && <button className="primary" disabled={!catalog.length} onClick={()=>{setNotice('');setCreating(true);}}>Registrar pedido</button>}
     </PageTitle><Message error={q.error} success={notice}/>
     {creating && can('manage_fleet') && <OrderForm catalog={catalog} onSaved={saved} onCancel={()=>setCreating(false)}/>}
     <section className="panel"><h2>Catálogo de despacho</h2><ul>{catalog.map(p=><li key={p.code}>{p.name} ({p.code}) · por kilogramo</li>)}</ul></section>
