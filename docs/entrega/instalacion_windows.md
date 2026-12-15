@@ -1,294 +1,156 @@
-# Iniciar Frío-Austral Track en Windows
+# Instalación y configuración en Windows
 
-Consulte el [manual definitivo de comandos](manual_lanzador.md) y la
-[lista de aceptación de compatibilidad](cierre_compatibilidad.md).
+[Índice general](../../README.md) · [Comandos del lanzador](manual_lanzador.md) · [Solución de problemas](solucion_problemas.md)
 
-## Primer inicio
+## 1. Requisitos
 
-1. Instale Python 3.12 y Node.js 22.12 o posterior con npm. Elija un servidor MySQL o MariaDB compatible (MySQL 8.0.11+ o MariaDB 10.5+). No es necesario instalar MySQL 8.4: ambos modos usan un servidor SQL compatible ya iniciado.
-2. Extraiga el ZIP completo en una carpeta donde pueda escribir. Abra la raíz del proyecto y haga doble clic en **INICIAR.bat**. Se abrirá el menú. La primera instalación necesita conexión para descargar dependencias.
-3. Para usar Laragon, XAMPP, WampServer, Docker local o un servidor instalado aparte, inicie su servidor y seleccione **3. Asistente de instalación MySQL/MariaDB**. Siga las confirmaciones para preparar la base, migrar e inicializar las cuentas si la base está vacía. En siguientes ejecuciones use **1. Iniciar sistema con servidor existente**.
-4. Para la demostración automática, inicie su servidor y elija **7. Iniciar demo automática MySQL/MariaDB**. Autorice la creación de una base aislada y proporcione la cuenta administrativa SQL la primera vez. La consola mostrará sus tres cuentas y contraseñas cuando esté lista. La web se abre en http://127.0.0.1:5173/.
-5. Mantenga la consola abierta. Presione Enter para detener el sistema y regresar al menú; elija 0 para salir. Las bases de datos y configuraciones se conservan.
-
-| Rol | Usuario | Qué puede mostrar |
-|---|---|---|
-| Administrador | `administrador` | Catálogos, cuentas y permisos |
-| Operaciones | `gerencia` | Monitoreo, alertas y gestión de incidencias |
-| Conductor | `hernan` | Rutas asignadas y registro de lecturas |
-
-La demo crea un esquema y un usuario SQL exclusivos en el servidor local elegido, aplica las migraciones y carga la flota ficticia en la primera instalación. Las tres cuentas web tienen la clave inicial DemoSegura123!; no se usa como contraseña SQL ni se aplica a bases de trabajo. Windows protege el archivo que contiene los accesos de demostración mediante DPAPI para la cuenta local. Si se cambia una contraseña en la aplicación, la consola indica que debe utilizarse la actualizada. Django usa una cuenta MySQL dedicada.
-
-## Opciones del mismo lanzador
-
-Abra PowerShell en la carpeta del proyecto. Para cambiar de modo, detenga la demo con Enter. El cliente de campo puede ejecutarse en una segunda terminal durante el uso.
-
-| Acción | Comando |
+| Componente | Requisito |
 |---|---|
-| Abrir el menú interactivo | `.\INICIAR.bat --menu` |
-| Iniciar la demo aislada directamente | `.\INICIAR.bat --demo` |
-| Inicializar cuentas y roles de una base nueva | `.\INICIAR.bat --inicializar` |
-| Preparar configuración y permisos (alias de --preparar) | `.\INICIAR.bat --configurar` |
-| Abrir el sistema y simular movimiento y temperatura | `.\INICIAR.bat --simular` |
-| Ejecutar las pruebas, compilar React y comprobar los PDF firmados del ZIP | `.\INICIAR.bat --verificar` |
-| Revisar el estado del cliente offline | `.\INICIAR.bat --offline estado` |
-| Iniciar con los archivos `.env` de una instalación anterior | `.\INICIAR.bat --existente` |
-| Iniciar la demo sin abrir una pestaña | `.\INICIAR.bat --sin-navegador` |
+| Sistema operativo | Windows con una cuenta de usuario y permisos para escribir en el proyecto y LOCALAPPDATA |
+| Python | 3.12 recomendado; el lanzador comprueba 3.10 o posterior |
+| Node.js | 22.12 o posterior, con npm |
+| Base central | MySQL 8.0.11+ o MariaDB 10.5+ como mínimos reconocidos por el detector |
+| Navegador | Navegador moderno con JavaScript y soporte HTML dialog; Edge o Chromium recomendados |
+| Red | Internet para descargar dependencias en la primera instalación; los mapas pueden depender de servicios externos |
+| Puertos locales | SQL según configuración (habitualmente 3306); API 8000 y web 5173 disponibles |
+| Git | Opcional si se descarga el ZIP |
 
-El modo `--existente` requiere una base MySQL o MariaDB local ya configurada y migrada, más `backend/.env` y `frontend/.env`. En ese modo se utilizan los usuarios y contraseñas habituales. El doble clic normal abre el menú. Para el comportamiento anterior use --demo.
+Las versiones mínimas detectadas no garantizan compatibilidad de todas las funciones. Python 3.12 es la referencia del flujo de CI. Consulte [las pruebas y limitaciones](../qa/compatibilidad_bases_datos.md). No se exige MySQL Community Server 8.4. SQLite es una alternativa heredada para desarrollo y el almacenamiento del cliente offline, no un motor admitido por el lanzador local para la base central.
 
-## Conexión a un servidor existente (fase 1)
+## 2. Obtener el código
 
-El modo --demo crea su propia base en un servidor local compatible ya iniciado. Para
-utilizar un servidor MySQL o MariaDB de Laragon, XAMPP, Docker local o una
-instalación administrada con Workbench/HeidiSQL/phpMyAdmin:
-
-1. Inicie el servidor y verifique su puerto TCP. Django 5.2 requiere MySQL
-   8.0.11+ o MariaDB 10.5+; se recomienda una versión LTS mantenida.
-2. Prepare una base dedicada y una cuenta de aplicación con contraseña no vacía
-   y permisos sobre esa base. No use root como cuenta de Django.
-3. Configure los archivos backend/.env y frontend/.env a partir de sus ejemplos,
-   conservando las claves existentes de Django, MFA y firma.
-   Use DB_ENGINE=mysql o DB_ENGINE=mariadb, DB_HOST=127.0.0.1 y el DB_PORT real.
-4. Aplique las migraciones a la base dedicada antes de ejecutar
-   `.\INICIAR.bat --existente`. El lanzador comprueba las migraciones pendientes
-   en este modo y no carga los datos ficticios automáticamente.
-
-La detección y el aprovisionamiento local también están disponibles mediante los
-comandos de las fases 2 y 3 descritos a continuación. Todavía no se certifica
-la compatibilidad de todas las migraciones y funciones con cada versión.
-
-## Detección de servidores (fase 2)
-
-Desde PowerShell, en la raíz del proyecto:
-
-```powershell
-.\INICIAR.bat --detectar
-.\INICIAR.bat --detectar --puerto 3310
-.\INICIAR.bat --detectar --comprobar-configuracion
-```
-El inventario busca ejecutables de servidor y cliente en PATH, servicios
-registrados en Windows y rutas habituales de MySQL, MariaDB, Laragon, XAMPP y
-WampServer. También consulta 127.0.0.1 en los puertos 3306, 3307 y 3308, y el
-puerto configurado si puede leerlo. Para puertos personalizados, repita
---puerto con cada valor. No explora otros equipos ni inicia servicios.
-
-Un puerto TCP abierto no demuestra que sea MySQL: si recibe un saludo válido,
-se muestra el motor y la versión anunciada. La comprobación del mínimo
-(MySQL 8.0.11 o MariaDB 10.5) no garantiza la compatibilidad de todas las
-funciones. No se envían credenciales durante el inventario.
-
-La opción --comprobar-configuracion requiere las dependencias Python
-instaladas en el entorno del lanzador y un backend/.env válido. Prueba
-exclusivamente la conexión local de la cuenta de aplicación configurada;
-no prueba contraseñas alternativas, no crea bases y no aplica migraciones.
-Devuelve un código de salida distinto de cero si falla. El inventario solo
-requiere Python y puede utilizarse antes de instalar MySQL o Node.js.
-
-Workbench, HeidiSQL y phpMyAdmin son herramientas administrativas: el
-detector identifica el servidor real, no presupone su existencia por tener
-una interfaz instalada. Un contenedor Docker local se detecta si publica
-el puerto clásico en loopback. Las instalaciones personalizadas que no
-estén en PATH ni registradas como servicio pueden comprobarse por puerto.
-
-La fase 5 integra el inventario en el menú y el asistente de inicio.
-
-## Preparar MySQL o MariaDB existente (fase 3)
-
-Encienda el servidor desde su instalador, XAMPP, Laragon, WampServer o Docker local.
-Desde PowerShell:
-
-```powershell
-.\INICIAR.bat --detectar
-.\INICIAR.bat --preparar
-.\INICIAR.bat --migrar
-.\INICIAR.bat --existente
-```
-
---preparar instala las dependencias Python si faltan, pide los parámetros
-de aplicación si no existe backend/.env, y conserva los archivos .env
-existentes. Si la conexión indica que faltan permisos, cuenta o esquema,
-solicita autorización y credenciales administrativas mediante getpass.
-En XAMPP/Laragon una cuenta administrativa local puede tener clave vacía;
-la cuenta de aplicación debe tener una contraseña no vacía y no puede ser root.
-
-El motor se identifica en el servidor autenticado. Se crean esquemas nuevos
-con utf8mb4 y utf8mb4_unicode_ci; no se altera la collation de los esquemas
-existentes. Se conceden permisos solo sobre el esquema indicado y, si se
-autoriza, sobre el esquema test_ correspondiente. No se otorgan privilegios
-globales ni GRANT OPTION, ni se cambian claves de cuentas existentes.
-La cuenta SQL debe ser local (localhost o 127.0.0.1). Si existe una cuenta
-pero la contraseña es incorrecta, se detiene el aprovisionamiento.
-La cuenta administrativa necesita los permisos de creación y GRANT, y
-acceso a mysql.user para comprobar si existe una cuenta al fallar el acceso.
-Los permisos de prueba no se conceden automáticamente si el esquema ya existe.
-
---migrar comprueba la conexión, versión y destino, rechaza bases no vacías
-sin historial Django y pide confirmación antes de aplicar migraciones.
-Realice una copia de seguridad si usa una base existente. No carga datos
-demo ni crea cuentas de aplicación de Django. Use el procedimiento habitual
-de gestión de usuarios para una instalación nueva. Las operaciones DDL
-pueden quedar parcialmente aplicadas si el servidor falla; revise y repita
-el proceso tras corregir el error, sin eliminar datos ni restablecer cuentas.
-
---preparar y --migrar no necesitan Node.js; el inicio web sí. El modo demo también admite un servidor MySQL/MariaDB local compatible. No se admite el aprovisionamiento
-automático remoto ni de versiones inferiores al mínimo de Django 5.2.
-
-## Diagnóstico y errores (fase 4)
-
-Para diagnosticar un fallo de la demo automática MySQL/MariaDB:
-
-```powershell
-.\INICIAR.bat --diagnosticar
-.\INICIAR.bat --diagnosticar demo
-```
-
-Para una instalación local con MySQL o MariaDB previamente configurada:
-
-```powershell
-.\INICIAR.bat --diagnosticar existente
-```
-
-El diagnóstico no instala dependencias, no inicia ni detiene servicios, no
-aplica migraciones y no modifica bases ni contraseñas. Comprueba componentes
-Python y localización de Node.js/npm; en el modo existente comprueba la
-configuración local, la CA si se configuró, el puerto, la autenticación,
-la versión del servidor y el acceso de lectura al historial Django.
-No verifica todos los permisos de escritura ni las migraciones pendientes.
-En modo demo, detecta los puertos habituales y autentica el perfil guardado; verifica el identificador de la base exclusiva sin migrar ni cambiar datos.
-
-El informe se guarda en %LOCALAPPDATA%\FrioAustralTrack\diagnostico\ultimo.log
-y reemplaza el anterior. Solo incluye mensajes predefinidos, no contraseñas,
-consultas SQL, nombres de usuario ni líneas originales del registro MySQL.
-El diagnóstico devuelve 1 si detecta errores y 0 si no los detecta (los
-avisos no son una garantía de funcionamiento).
-
-| Código SQL | Acción |
-|---|---|
-| 1045 / 1698 | Revise credenciales y host autorizado; no restablezca cuentas automáticamente. |
-| 1044 / 1142 | Revise permisos del usuario dedicado. |
-| 1049 | Revise DB_NAME o prepare un esquema nuevo con --preparar. |
-| 2002 / 2003 | Inicie el servicio y revise el puerto mediante --detectar. |
-| 1193 / 1273 | Revise compatibilidad del motor, variables y collation. |
-| 2026 / 3159 | Revise certificado, CA y TLS sin desactivar la verificación. |
-| 1146 | Revise el esquema y las migraciones, previa copia de seguridad. |
-
-Los errores SQL muestran códigos y recomendaciones, sin volcar el mensaje original del servidor.
-Los registros originales de MySQL y de servicios son independientes del
-informe y pueden contener información sensible: no los comparta sin revisar.
-
-## Menú interactivo y asistente (fase 5)
-
-El menú es el comportamiento por defecto en una consola interactiva. Para
-automatización, use --existente o --demo explícitamente; no se selecciona
-ningún servidor implícitamente. Los comandos anteriores siguen disponibles,
-incluidos --simular, --verificar, --django y --offline (los primeros tres
-siguen operando en la demo aislada).
-
-| Opción | Función |
-|---|---|
-| 1 | Iniciar con los archivos .env existentes; si faltan, ofrece el asistente. |
-| 2 | Detectar instalaciones y puertos. |
-| 3 | Asistente: detectar, preparar, migrar, inicializar opcionalmente e iniciar. |
-| 4 | Preparar configuración, base y permisos. |
-| 5 | Aplicar migraciones previa confirmación. |
-| 6 | Diagnosticar servidor existente o demo aislada. |
-| 7 | Iniciar demo automática MySQL/MariaDB. |
-| 8 | Ejecutar pruebas de la demo aislada. |
-| 9 | Inicializar administrador y roles en una base nueva. |
-| 10 | Simular flota en la demo aislada. |
-| 11 | Administrar perfiles locales de conexión. |
-| 0 | Salir. |
-
-El asistente ejecuta cada etapa por separado, se detiene ante un fallo y
-devuelve el control al menú. No cambia automáticamente a otra base ni
-sobrescribe archivos .env existentes. El usuario elige el motor y puerto
-en el configurador; no se inicia un servicio externo automáticamente.
-
---inicializar utiliza el comando Django bootstrap_local con la configuración
-existente. Requiere una base migrada y los archivos .env locales. Solo
-inicializa una base vacía según las comprobaciones del comando, pide una
-contraseña para el administrador de negocio y ofrece datos de prueba
-opcionales. No concede privilegios de superusuario Django ni cambia
-cuentas existentes. Si ya hay datos, conserva la instalación.
-
-Para ver ayuda use --ayuda o --help. El modo demo es independiente de la base de trabajo y admite ambos motores.
-
-## Persistencia y seguridad (fase 6)
-
-Las nuevas configuraciones generadas por --preparar en Windows guardan
-DB_PASSWORD con el prefijo dpapi:v1: y cifrado DPAPI de alcance de usuario.
-Django y el instalador descifran el valor al conectar. Los .env antiguos
-siguen funcionando. Para proteger la contraseña SQL de un archivo existente:
-
-```powershell
-.\INICIAR.bat --perfiles proteger
-```
-
-La operación pide confirmación y sustituye solo DB_PASSWORD, sin cambiar
-la contraseña del servidor. No garantiza el borrado forense de copias
-anteriores. Si se ha compartido la contraseña, considere rotarla
-manualmente en el servidor y actualizar la configuración.
-
-Para guardar, listar y restaurar configuraciones completas del backend:
-
-```powershell
-.\INICIAR.bat --perfiles guardar laragon
-.\INICIAR.bat --perfiles listar
-.\INICIAR.bat --perfiles restaurar laragon
-.\INICIAR.bat --diagnosticar existente
-.\INICIAR.bat --existente
-```
-
-También puede seleccionar la opción 11 del menú. Los perfiles son copias
-cifradas de backend/.env, identificadas por la ruta de esta copia del
-proyecto. Se guardan en
-%LOCALAPPDATA%\FrioAustralTrack\instalaciones\<identificador>\perfiles.
-No se sobrescribe un perfil por nombre. La restauración requiere
-confirmación, valida el perfil, conserva el archivo anterior en un
-respaldo cifrado y reemplaza el archivo de forma atómica. No inicia ni
-modifica servidores, ni comprueba credenciales automáticamente: ejecute
-el diagnóstico después de restaurar. Para guardar una configuración
-distinta, primero respalde la actual, prepare manualmente el archivo
-backend/.env de la otra instalación (con sus propias claves Django, MFA
-y firma), compruebe la conexión y guárdelo con otro nombre.
-
-La protección de DB_PASSWORD no cifra las otras variables del .env activo
-(por ejemplo, DJANGO_SECRET_KEY, MFA_ENCRYPTION_KEY o claves SMTP).
-Los perfiles cifrados sí protegen el contenido completo del archivo
-respaldado. No son copias de seguridad de la base, de la clave PEM de
-firma, de archivos CA, de frontend/.env ni de otros datos referenciados.
-Conserve esas copias por separado. No comparta el .env ni use el prefijo
-DPAPI en otros sistemas; DPAPI depende de la cuenta y entorno de Windows.
-Si restaura un perfil antiguo con DB_PASSWORD en texto plano, use
---perfiles proteger nuevamente. No se guardan las credenciales
-administrativas introducidas por getpass.
-
-El lanzador usa un bloqueo por copia del proyecto, además del bloqueo de
-la demo, para impedir operaciones simultáneas de preparación, restauración,
-migración y arranque desde esta copia. No bloquea herramientas externas
-ni otras copias que utilicen el mismo servidor. La demo no inicia ni detiene el servidor SQL. Si el servidor o puerto guardado no responde, se detiene sin cambiar de base automáticamente. Use los diagnósticos de la fase 4 ante un fallo.
-
-## MFA y firma
-
-Para enrolar la cuenta de operaciones, cierre la demo y ejecute en una terminal privada:
+Descargue el ZIP de la rama o versión acordada en GitHub y extráigalo completamente, o clone el repositorio privado con una cuenta autorizada:
 
 ~~~powershell
-.\INICIAR.bat --django setup_mfa --username gerencia --confirm
+git clone https://github.com/MrPelucon/frio-austral.git
+cd frio-austral
 ~~~
 
-Añada el URI TOTP a su aplicación autenticadora y confirme el código. Vuelva a iniciar la demo. En el acceso de `gerencia`, ingrese la contraseña de consola y el siguiente código del autenticador. Cada instalación dispone de una clave de cifrado MFA y de su propia clave de firma Ed25519. La consola presenta la huella pública cuando se crea la clave de firma.
+Si el código se distribuye en otra rama, cámbiese a esa rama antes de instalar. Compruebe que INICIAR.bat, backend, frontend y scripts estén en la misma raíz. No copie archivos .env, perfiles DPAPI ni claves privadas desde otra cuenta Windows.
 
-Para una instalación anterior, configure `MFA_ENCRYPTION_KEY` antes del enrolamiento. Conserve su valor para los dispositivos ya asociados. Configure `FRIOTRACK_CERTIFICATE_SIGNING_KEY_FILE` con la ruta privada de la clave de firma de esa instalación. El informe y el certificado incluidos tienen su propia huella de entrega. Consulte las [instrucciones de verificación](../qa/resultados.md).
+Compruebe los ejecutables:
 
-## Si el sistema no abre
+~~~powershell
+py -3.12 --version
+node --version
+npm --version
+~~~
 
-| Mensaje o síntoma | Qué revisar |
+El lanzador crea un entorno Python privado en LOCALAPPDATA e instala las dependencias de backend/requirements.txt y frontend/package-lock.json cuando corresponde. No es necesario activar un entorno virtual manualmente para usar INICIAR.bat.
+
+## 3. Preparar el servidor SQL
+
+Elija un servidor local ya instalado. El lanzador no instala, inicia ni detiene MySQL/MariaDB.
+
+| Entorno | Procedimiento previo |
 |---|---|
-| Falta Python, Node.js, npm o el servidor SQL | Instale el requisito indicado. Vuelva a abrir el lanzador para actualizar el PATH. |
-| Falló la descarga de una dependencia | Revise la conexión de la primera instalación y repita el doble clic. |
-| El puerto 5173 u 8000 está ocupado | Cierre la sesión anterior o el servicio que utiliza ese puerto y abra la demo otra vez. |
-| La web está lista y falta la pestaña | Abra `http://127.0.0.1:5173/` en Edge. El backend escucha en `http://127.0.0.1:8000/`. |
-| Un servicio se detiene | Revise `servicios.log` y el registro propio del servidor SQL en `%LOCALAPPDATA%\FrioAustralTrack\demo-v2`. |
+| MySQL Community Server | Iniciar el servicio desde Servicios de Windows; confirmar versión y puerto. |
+| MySQL Workbench | Conectarse a un servidor activo. Workbench es un cliente, no un servidor. |
+| Laragon | Iniciar MySQL/MariaDB desde el panel; comprobar puerto y versión. |
+| XAMPP | Iniciar MySQL desde su panel (puede ser MariaDB). Si incluye MariaDB 10.4, no cumple el mínimo del detector. |
+| MariaDB independiente | Iniciar el servicio de Windows y comprobar versión. |
+| WampServer | Seleccionar e iniciar el motor compatible. |
+| Docker local | Iniciar un contenedor compatible y publicar su puerto SQL exclusivamente en loopback; utilizar el puerto publicado. |
 
-El perfil y material de firma están en ese directorio privado; los datos SQL están en el esquema exclusivo del servidor. El código extraído y el ZIP se pueden compartir por separado.
+En un cliente SQL autenticado:
+
+~~~sql
+SELECT VERSION(), @@port;
+~~~
+
+En PowerShell, desde la raíz:
+
+~~~powershell
+.\INICIAR.bat --detectar
+.\INICIAR.bat --detectar --puerto 3310
+~~~
+
+El sondeo de puertos 3306–3308 y los puertos adicionales identifica el saludo del servidor; no confirma la autenticación. Si hay más de un servidor, elija conscientemente el destino. El instalador admite localhost o 127.0.0.1, no servidores remotos. No habilite cuentas root remotas ni desactive la seguridad del motor para facilitar el acceso.
+
+## 4. Instalación automática de demostración
+
+Recomendada para conocer el sistema con información ficticia, sin utilizar la base de trabajo.
+
+1. Inicie el servidor SQL elegido.
+2. Abra INICIAR.bat y seleccione la opción 7, o ejecute:
+
+~~~powershell
+.\INICIAR.bat --demo
+~~~
+
+Para un puerto no habitual:
+
+~~~powershell
+.\INICIAR.bat --demo --puerto 3310
+~~~
+
+3. En el primer inicio el lanzador muestra los servidores detectados. Autorice la creación de una base y cuenta SQL exclusivas. Indique una CA TLS si el servidor la requiere y una cuenta administrativa autorizada (por defecto root). La contraseña administrativa no se guarda.
+4. El flujo está diseñado para crear un esquema friodemo_ seguido de un identificador aleatorio, una cuenta frio_demo_ propia, la identidad de la base, las migraciones, los roles y los datos ficticios.
+5. Cuando la web esté disponible, acceda a http://127.0.0.1:5173/ y utilice las credenciales de consola.
+
+| Usuario | Contraseña web inicial | Perfil |
+|---|---|---|
+| administrador | DemoSegura123! | Administrador |
+| gerencia | DemoSegura123! | Operaciones |
+| hernan | DemoSegura123! | Conductor |
+
+La clave es deliberadamente conocida y solo se usa en la demo local. No es la contraseña de MySQL ni se debe usar en producción. Las cuentas adicionales de conductores ficticios no tienen una contraseña de acceso utilizable por defecto. Si una cuenta cambia su clave, el banner indica que debe usarse la actualizada.
+
+En posteriores inicios se reutiliza el perfil cifrado; no se solicita nuevamente la clave administrativa. No se adopta una base desconocida ni se cambia de servidor automáticamente. Si la creación inicial falla a mitad del proceso, conserve el perfil y la base para revisión; no elimine archivos ni esquemas sin identificar y respaldar el destino.
+
+**Nota de revisión:** el flujo completo de creación de demo debe verificarse antes de una entrega. La revisión estática encontró que configure_django en scripts/database/demo_external.py calcula la raíz con parents[1], que apunta a scripts en esa ubicación; esto puede impedir cargar backend/.env.example. La documentación no modifica ese código. Consulte [incidencias conocidas](solucion_problemas.md).
+
+## 5. Instalación con base de trabajo
+
+Seleccione la opción 3 del menú o ejecute estas operaciones por separado, comprobando el resultado antes de continuar:
+
+~~~powershell
+.\INICIAR.bat --preparar
+.\INICIAR.bat --migrar
+.\INICIAR.bat --inicializar
+.\INICIAR.bat --existente
+~~~
+
+- Preparar: genera backend/.env y frontend/.env si no existen, conserva los existentes, comprueba conexión y ofrece preparar esquema y permisos con autorización. Para una base nueva use un nombre dedicado, por ejemplo frio_austral y una cuenta frio_app. El usuario SQL de la aplicación no puede ser root. Puede solicitar permisos sobre test_frio_austral para pruebas.
+- Migrar: aplica las migraciones Django previa confirmación. Respalde una base existente antes de migrarla. No importe también un DDL exportado: las migraciones son la fuente del esquema operativo.
+- Inicializar: en una base vacía crea roles y administrador de negocio. Pide una contraseña de al menos 10 caracteres, confirmación y validación Django; permite cargar opcionalmente 35 camiones y cuentas gerencia y hernan con una clave compartida distinta de la del administrador. No restablece cuentas existentes.
+- Existente: inicia con los .env vigentes. No aplica migraciones ni crea usuarios automáticamente.
+
+Si la base ya está preparada y migrada, solo ejecute --existente. Para volver a intentar una inicialización cancelada, ejecute --inicializar (opción 9), sin repetir las migraciones.
+
+## 6. Configuración manual y desarrollo
+
+Se recomienda que --preparar genere el archivo y las claves de una instalación local. Para una configuración controlada, utilice backend/.env.example y frontend/.env.example como referencia. No copie los valores vacíos sin completarlos.
+
+| Variable | Uso |
+|---|---|
+| DJANGO_DEBUG | 1 para el lanzador local; 0 en un despliegue productivo separado |
+| DJANGO_SECRET_KEY | Secreto aleatorio de al menos 50 caracteres |
+| MFA_ENCRYPTION_KEY | Clave de protección MFA, mínimo 32 caracteres; independiente en producción |
+| DB_ENGINE | mysql o mariadb |
+| DB_NAME / DB_USER / DB_PASSWORD | Esquema y cuenta SQL dedicada; clave privada o valor DPAPI en Windows |
+| DB_HOST / DB_PORT | 127.0.0.1 y puerto real |
+| DB_SSL_CA | Ruta a la CA del servidor cuando se configura TLS |
+| DJANGO_ALLOWED_HOSTS | Incluir 127.0.0.1 para el inicio local; sin comodines |
+| CORS_ALLOWED_ORIGINS | Incluir http://127.0.0.1:5173 |
+| CSRF_TRUSTED_ORIGINS | Orígenes autorizados para solicitudes |
+| FRIOTRACK_CERTIFICATE_SIGNING_KEY_FILE | Ruta privada a clave PEM de firma |
+| VITE_API_BASE_URL | http://127.0.0.1:8000 en frontend/.env |
+
+Si instala dependencias manualmente para desarrollar (no es necesario con el lanzador):
+
+~~~powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r backend/requirements.txt
+cd frontend
+npm ci
+cd ..
+~~~
+
+Después de preparar la configuración y migrar una base dedicada, puede abrir dos terminales: en la raíz ejecutar .\.venv\Scripts\python.exe manage.py runserver 127.0.0.1:8000; en frontend ejecutar npm run dev. Esta vía manual no incorpora los bloqueos ni la supervisión del lanzador. No ejecute simultáneamente otro inicio en los mismos puertos. Para producción consulte [seguridad y operación](seguridad_operacion.md); runserver y Vite dev no son servidores de producción.
+
+## 7. Comprobar y detener
+
+Abra http://127.0.0.1:8000/api/v1/health/ para comprobar la API y http://127.0.0.1:5173/ para la interfaz. Mantenga abierta la consola. Enter detiene Django, React y el simulador si está activo; Ctrl+C interrumpe la operación. El servidor SQL queda activo y conserva los datos. En el menú seleccione 0 para salir.
+
+Para actualizar el código, detenga la aplicación, respalde base y claves, actualice la rama acordada y vuelva a iniciar. Si hay migraciones pendientes en la instalación de trabajo, ejecute --migrar previa revisión. No borre el perfil para solucionar un error de conexión.

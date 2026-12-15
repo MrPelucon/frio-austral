@@ -1,6 +1,6 @@
 # Demostración del sistema
 
-Haga doble clic en INICIAR.bat y utilice las credenciales de la consola. Para preparar la ruta ficticia del paso 2, cierre la demo con Enter, ejecute el comando simulate_thermal que figura bajo la tabla desde PowerShell y vuelva a abrirla.
+Inicie un servidor MySQL/MariaDB compatible, ejecute INICIAR.bat --demo (o la opción 7 del menú) y utilice las credenciales de la consola. Este recorrido se realiza sobre datos ficticios, nunca sobre la base de trabajo. Consulte las [incidencias conocidas](solucion_problemas.md) si el inicio no termina. Para preparar la ruta ficticia del paso 2, cierre la demo con Enter, ejecute el comando simulate_thermal que figura bajo la tabla desde PowerShell y vuelva a abrirla.
 
 | Paso | Operación | Evidencia esperada |
 |---|---|---|
@@ -9,7 +9,7 @@ Haga doble clic en INICIAR.bat y utilice las credenciales de la consola. Para pr
 | 3 | Entrar como gerencia. Abrir Incidencias, gestionar la nueva ruta e iniciar atención. Agregar una acción correctiva. | La incidencia está en atención y muestra la acción con su autor. |
 | 4 | Entrar como hernan y registrar una lectura individual de −20 °C en esa misma ruta y asignación desde Lecturas. | El histórico incorpora la recuperación. |
 | 5 | Volver como gerencia y resolver el caso. | Una incidencia resuelta, fecha de recuperación e historial de acciones. |
-| 6 | Revisar los filtros por sede, vehículo, sensor, fecha y estado. | La tabla y los indicadores corresponden a datos de MySQL. |
+| 6 | Revisar los filtros por sede, vehículo, sensor, fecha y estado. | La tabla y los indicadores corresponden a datos persistidos en MySQL/MariaDB. |
 | 7 | Comparar la navegación de conductor y administrador. | El conductor consulta sus rutas activas del día. La gestión de usuarios requiere permisos administrativos. |
 
 ~~~powershell

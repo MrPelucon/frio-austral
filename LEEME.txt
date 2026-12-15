@@ -1,28 +1,23 @@
-﻿FRÍO-AUSTRAL TRACK
-Evaluación Sumativa N.º 4 de Ingeniería de Software
-Equipo Alvarez, Rojas y Morales — revisión de las diez observaciones del docente
+FRÍO-AUSTRAL TRACK
+Monitoreo térmico y trazabilidad de flota refrigerada
 
-1. Clona el repositorio o extrae el ZIP de GitHub en una carpeta nueva.
-2. Abre la raíz del proyecto y ejecuta INICIAR.bat. Inicia un servidor local MySQL 8.0.11+ o MariaDB 10.5+ y selecciona la opción 7 (demo automática). También puedes ejecutar INICIAR.bat --demo. Se necesitan Python y Node.js con npm. Autoriza la creación de una base de demostración e introduce la cuenta administrativa SQL solo en el primer inicio. El primer inicio descarga dependencias.
-3. Usa las cuentas administrador, gerencia y hernan que muestra la consola; su clave inicial de demostración es DemoSegura123!. Presiona Enter para detener la aplicación y 0 para salir del menú. Si deseas usar MySQL o MariaDB existente, inicia ese servidor y selecciona la opción 3 del menú; sigue la guía de instalación.
+INICIO RÁPIDO
 
-Para la demostración
-• En el dashboard, selecciona En ruta. Con la flota inicial verás 18 camiones. Usa Siguiente para avanzar y Atrás para regresar.
-• En Sensores abre Editar sensor. Cambia la descripción y guarda. Ver lecturas abre el historial de ese termómetro.
-• En Choferes consulta nombre, correo, camión y ruta. Con la cuenta administrador también puedes editar sus datos.
-• En Monitoreo selecciona CAM-12. En Carga y despachos del camión verás para HOTEL DEL SUR 80 kg de centolla y 120 kg de salmón.
-• La fecha se muestra como día/mes/año y la hora corresponde a Santiago. Los listados muestran diez filas por página.
-• Seguridad y MFA está en la barra superior. Confirma tu contraseña, agrega la clave a tu aplicación autenticadora y verifica el primer código. Para volver a entrar usa el código del siguiente intervalo.
-• En la pantalla de acceso, Olvidé mi contraseña envía un enlace válido durante 30 minutos. En la demo se usa un buzón local. Para administrador, el correo inicial es administrador@demo.invalid. Abre %LOCALAPPDATA%\FrioAustralTrack\demo-v2\correo-demo y copia el enlace del mensaje más reciente. La consola también indica la carpeta. Al recuperar la contraseña seguirás necesitando MFA si lo activaste.
-• En Pedidos y productos se conserva la sesión del panel. Con administrador, abre Registrar pedido, selecciona ruta y camión, indica el cliente, el destino y los kilos y guarda. El conductor consulta los pedidos de sus rutas. La prueba en Edge y la suite final están en docs/is4/pedidos.
+1. Instala Python 3.12, Node.js 22.12 o superior con npm y un servidor local MySQL o MariaDB compatible.
+2. Extrae el proyecto completo e inicia el servidor SQL.
+3. Ejecuta INICIAR.bat. Elige 3 para preparar una base de trabajo o 7 para la demo automática. En la demo autoriza la creación del esquema exclusivo la primera vez.
+4. Accede a http://127.0.0.1:5173/. Las cuentas de demo son administrador, gerencia y hernan; su clave web inicial es DemoSegura123!. No es la contraseña SQL ni se aplica a instalaciones reales.
+5. Mantén la consola abierta. Enter detiene la aplicación; 0 sale del menú.
 
-Informe y pruebas
-El informe en Word y PDF se conserva en la entrega local. Al final del informe encontrarás el anexo con los diez puntos. En docs/is4/revision están las capturas de Edge y los resultados de esta revisión. La primera evaluación se conserva en docs/is4/evidencias. La matriz original de 20 casos está en docs/is4/plan_y_resultados.html y las figuras en uml/is4.
+DOCUMENTACIÓN
 
-Para repetir la batería general, cierra la demo y ejecuta desde PowerShell en la raíz del proyecto
-    .\INICIAR.bat --verificar
-Para repetir solo las comprobaciones de backend de esta revisión:
-    .\INICIAR.bat --django test api.test_revision_docente -v 2
-Para repetir el recorrido automatizado de Edge, con Microsoft Edge y Playwright para Node instalados, ejecuta python -m qa.verificar_interfaz desde el proyecto usando el entorno Python de la demo. Si instalaste Playwright globalmente, configura NODE_PATH con la carpeta que devuelve npm root -g. El recorrido utiliza usuarios ficticios en una base temporal independiente.
+README.md                                    Índice general
+docs/entrega/instalacion_windows.md           Requisitos y métodos de instalación
+docs/entrega/manual_lanzador.md                Menú y comandos
+docs/entrega/manual_usuario.md                 Uso de la aplicación
+docs/entrega/arquitectura_tecnica.md           Arquitectura y mantenimiento
+docs/entrega/seguridad_operacion.md            Seguridad y respaldo
+docs/entrega/solucion_problemas.md             Diagnóstico e incidencias conocidas
+docs/qa/compatibilidad_bases_datos.md          Pruebas y criterios de aceptación
 
-El sistema usa datos de demostración para sensores y despachos. La clave inicial conocida solo se usa en la demo local; las credenciales SQL y las claves de MFA se generan y protegen por instalación.
+La demo necesita un servidor SQL activo; no exige MySQL 8.4. Consulta las incidencias conocidas y el estado de compatibilidad antes de una entrega. No compartas claves privadas ni elimines datos para solucionar errores de conexión.

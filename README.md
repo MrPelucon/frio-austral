@@ -1,111 +1,76 @@
 # Frío-Austral Track
 
-Aplicación de monitoreo térmico de flota para la Evaluación Sumativa N.º 4. El [plan de pruebas](docs/is4/plan_y_resultados.html) reúne los 20 casos de aceptación. Consulta los [resultados de la última verificación](docs/is4/pedidos/), los [diagramas UML](uml/is4/) y la [guía de demostración](LEEME.txt). El equipo conserva el informe en Word y PDF en la entrega local.
+Sistema de monitoreo térmico y trazabilidad de la cadena de frío para la gestión de flota refrigerada. Permite administrar vehículos, rutas, sensores, lecturas, alertas, incidencias, pedidos y permisos de acceso. Incluye un cliente de campo offline y un entorno de demostración con datos ficticios.
 
-## Pedidos y productos
+## Requisitos de instalación
 
-El menú del panel abre **Pedidos y productos** con la misma sesión. El administrador puede registrar pedidos con varios productos y kilos por producto. El chofer consulta los despachos asignados a sus rutas. Las pruebas de esta integración están en `docs/is4/pedidos`.
+- Windows para el lanzador INICIAR.bat.
+- Python 3.12 recomendado.
+- Node.js 22.12 o posterior con npm.
+- Servidor MySQL 8.0.11+ o MariaDB 10.5+ reconocido por el detector, previamente iniciado. No es obligatorio MySQL 8.4.
+- Puertos locales 8000 (API) y 5173 (web) disponibles, además del puerto SQL configurado.
+- Internet para la descarga inicial de dependencias.
 
-## Revisión del docente
+Las versiones mínimas no constituyen una certificación de compatibilidad. Consulte la guía y el estado de pruebas antes de instalar.
 
-El anexo final del informe explica los diez puntos y la carpeta `docs/is4/revision/` conserva los resultados y capturas. En el dashboard, selecciona un estado de la flota para abrir sus camiones. En **Monitoreo → CAM-12**, mira la carga por destinatario. En **Choferes**, consulta el contacto y la ruta. Desde **Sensores** puedes editar el dispositivo y abrir su historial.
+## Inicio rápido
 
-En **Seguridad y MFA**, una persona autenticada puede configurar una aplicación compatible con TOTP y confirmar el primer código. En **Olvidé mi contraseña**, el enlace de un solo uso dura 30 minutos. En la demo, los correos de las tres cuentas principales son `administrador@demo.invalid`, `gerencia@demo.invalid` y `hernan@demo.invalid` si no se ha configurado otra dirección. El buzón se encuentra en `%LOCALAPPDATA%\FrioAustralTrack\demo-v2\correo-demo`. Abre el último mensaje como texto y copia el enlace en el navegador. Un despliegue con SMTP configurado envía el mensaje al correo registrado. La recuperación conserva MFA.
+Desde PowerShell en la raíz del proyecto:
 
-La interfaz muestra fechas en hora de Santiago. Las tablas operativas y de lecturas muestran diez filas por página. Una demo de un día anterior agrega, si corresponde, una ruta de muestra para Hernán al iniciar en otro día y conserva los despachos previos.
+~~~powershell
+.\INICIAR.bat --detectar
+.\INICIAR.bat
+~~~
 
-## Inicio en Windows
+Seleccione **3** para preparar una instalación de trabajo o **7** para iniciar una demostración aislada. La demo requiere autorización administrativa SQL la primera vez y está diseñada para generar las cuentas administrador, gerencia y hernan con la clave web inicial DemoSegura123!, exclusivamente para datos ficticios. Si la contraseña cambia, utilice la actualizada.
 
-1. Instale **Python 3.12**, **Node.js 22.12 o posterior** con npm y un servidor MySQL/MariaDB compatible. La demo utiliza el servidor MySQL/MariaDB local activo; no requiere instalar MySQL 8.4.
-2. Clone el repositorio o extraiga el ZIP. Abra la raíz y haga doble clic en **INICIAR.bat** para abrir el menú.
-3. Para un servidor existente, inícielo y seleccione la opción 3 (asistente de instalación); en ejecuciones posteriores use la opción 1. Para la demo automática, inicie MySQL/MariaDB y seleccione la opción 7 o ejecute `.\INICIAR.bat --demo`. En el primer inicio autorice la creación de un esquema aislado e introduzca las credenciales administrativas del servidor. Se crean las cuentas `administrador`, `gerencia` y `hernan` con contraseña inicial `DemoSegura123!`, solo para la demo; la consola muestra las credenciales vigentes.
-4. Cuando se abra la web en http://127.0.0.1:5173/, use las cuentas de la instalación elegida. Presione Enter para detener el sistema y regresar al menú; elija 0 para salir.
+Para iniciar una instalación de trabajo ya preparada:
 
-Para ver la flota en movimiento, cierre el sistema y ejecute `.\INICIAR.bat --simular` desde PowerShell. Para ejecutar las pruebas y compilar la interfaz, use `.\INICIAR.bat --verificar`. La comprobación de las firmas de los PDF solo se ejecuta en la entrega local que incluye la carpeta `informe/`.
-
-### Detectar servidores locales
-
-Ejecute `.\INICIAR.bat --detectar` para listar instalaciones y puertos locales
-de MySQL/MariaDB antes de iniciar. Use `--puerto 3310` si el servidor escucha
-en un puerto personalizado y `--comprobar-configuracion` para probar la
-cuenta local configurada en backend/.env (requiere dependencias instaladas).
-El inventario no modifica servidores ni datos. Consulte la guía de
-instalación para el alcance y los requisitos.
-
-### Preparar un servidor existente
-
-Con MySQL o MariaDB local iniciado y en versión compatible, ejecute:
-
-```powershell
-.\INICIAR.bat --preparar
-.\INICIAR.bat --migrar
-.\INICIAR.bat --inicializar
+~~~powershell
 .\INICIAR.bat --existente
-```
+~~~
 
-El primer comando configura la cuenta SQL y el esquema dedicado previa
-autorización; el segundo aplica las migraciones previa confirmación.
-El tercero inicializa de forma opcional las cuentas y roles de una base nueva
-(y permite solicitar datos ficticios). El último inicia el sistema. No se
-cambian contraseñas existentes ni se cargan datos ficticios automáticamente. Consulte la guía de instalación para los permisos administrativos,
-la seguridad y los límites del aprovisionamiento.
+Interfaz: http://127.0.0.1:5173/ · API: http://127.0.0.1:8000/api/v1/health/
 
-### Diagnosticar errores de conexión
+Mantenga abierta la consola; Enter detiene los servicios web sin detener el servidor SQL. Elija 0 para salir del menú.
 
-Use `.\INICIAR.bat --diagnosticar demo` para la demo aislada o
-`.\INICIAR.bat --diagnosticar existente` para el servidor local configurado.
-El informe de solo lectura se guarda en
-`%LOCALAPPDATA%\FrioAustralTrack\diagnostico\ultimo.log` sin copiar líneas
-originales de MySQL ni credenciales. Consulte la guía de instalación para
-interpretar sus resultados.
+## Documentación
 
-### Perfiles y credenciales locales
+| Documento | Contenido |
+|---|---|
+| [Instalación y configuración](docs/entrega/instalacion_windows.md) | Requisitos, MySQL, MariaDB, Laragon, XAMPP, WampServer, Docker, demo, instalación existente y desarrollo manual |
+| [Referencia de comandos](docs/entrega/manual_lanzador.md) | Menú, argumentos, ejemplos y destinos |
+| [Manual de usuario](docs/entrega/manual_usuario.md) | Acceso, módulos, registros en modales, monitoreo, notificaciones y cliente offline |
+| [Arquitectura técnica](docs/entrega/arquitectura_tecnica.md) | Componentes, módulos, modelo de dominio, API y mantenimiento |
+| [Seguridad y operación](docs/entrega/seguridad_operacion.md) | RBAC, JWT, MFA, perfiles DPAPI, respaldos y requisitos productivos |
+| [Diagnóstico y solución de problemas](docs/entrega/solucion_problemas.md) | Errores SQL, problemas de instalación y defectos conocidos |
+| [Pruebas y compatibilidad](docs/qa/compatibilidad_bases_datos.md) | Matriz CI, pruebas locales y criterios de aceptación |
+| [Simulación en vivo](docs/entrega/simulacion_en_vivo.md) | Temperaturas y movimiento ficticios |
+| [Recorrido de aceptación](docs/entrega/aceptacion.md) | Escenario funcional y cliente de campo |
 
-En Windows use la opción 11 del menú o `.\INICIAR.bat --perfiles`.
-Puede proteger DB_PASSWORD en un .env existente con
-`--perfiles proteger`, guardar un perfil con `--perfiles guardar laragon`,
-listar con `--perfiles listar` y restaurar con `--perfiles restaurar laragon`.
-La restauración solicita confirmación y conserva un respaldo cifrado.
-Las nuevas configuraciones protegen la contraseña SQL con DPAPI.
-Los perfiles no sustituyen el respaldo de bases ni de claves de firma;
-consulte la guía de instalación para los límites y recuperación.
+## Estado de validación
 
-### Pruebas de compatibilidad
+La revisión documental se basa en el código de la versión de referencia. La ejecución de CI [49437080805](https://github.com/MrPelucon/frio-austral/actions/runs/49437080805) aprobó las pruebas unitarias de Windows y Ubuntu, pero falló en cuatro trabajos SQL y en la prueba de modales. También se identificó una posible ruta incorrecta al cargar el archivo de configuración de la demo. Consulte [incidencias conocidas](docs/entrega/solucion_problemas.md). No se presenta esta versión como completamente validada.
 
-El flujo GitHub Actions comprueba MySQL 8.0/8.4, MariaDB 10.11/11.4, Linux,
-Windows y React en entornos desechables. Consulte la
-[matriz de compatibilidad](docs/qa/compatibilidad_bases_datos.md) y los
-resultados de Actions. La presencia de la matriz no implica que las pruebas
-de integración hayan pasado.
+## Estructura general
 
-### Manual y cierre de la refactorización
+~~~text
+backend/        Aplicaciones Django y API REST
+frontend/       Interfaz React/Vite
+friotrack/      Reglas térmicas y utilidades compartidas
+offline_client/ Cliente de campo
+scripts/        Lanzador, instalación y administración SQL
+tests/          Pruebas unitarias
+qa/             Verificaciones y pruebas de aceptación
+docs/           Manuales y evidencias
+uml/            Diagramas
+sql/            Esquemas de referencia
+~~~
 
-- [Manual definitivo del lanzador](docs/entrega/manual_lanzador.md): instalación por entorno, referencia de comandos, diagnóstico y perfiles.
-- [Cierre y aceptación de compatibilidad](docs/entrega/cierre_compatibilidad.md): arquitectura de las ocho fases, resultados locales, verificación de CI y consolidación.
+Los datos centrales se gestionan mediante migraciones Django. Los ejemplos de configuración son backend/.env.example y frontend/.env.example. No publique archivos .env activos ni claves privadas.
 
-La rama fase-9-demo-multimotor reúne las ocho fases y elimina la dependencia obligatoria de MySQL 8.4 en la demo. El resultado de
-integración se debe comprobar en GitHub Actions para el commit que se
-entregue; las pruebas históricas no certifican los cambios nuevos.
+## Evidencias y documentación académica
 
-### Fase 10 — Formularios de registro en modales
+Se conservan como antecedentes el [plan de pruebas de aceptación](docs/is4/plan_y_resultados.html), [resultados de pedidos](docs/is4/pedidos/), [revisión docente](docs/is4/revision/), [trazabilidad de requisitos](docs/entrega/trazabilidad.md), [resultados históricos](docs/qa/resultados.md), [diagramas UML](uml/) y [uso de IA](docs/ai/uso_de_ia.md). El informe Word/PDF se conserva en la entrega local. Los resultados históricos y los documentos firmados no se alteran ni sustituyen las pruebas de la versión actual.
 
-Los registros y ediciones operacionales utilizan modales centrados, con botón Volver y adaptación a pantallas pequeñas. Consulte [la documentación de fase 10](docs/entrega/fase_10_modales.md).
-
-## Archivos de entrega
-
-- docs/entrega/instalacion_windows.md — instalación completa, permisos de MySQL y solución de errores.
-- docs/entrega/aceptacion.md — demostración del recorrido con cuentas de prueba, captura offline y resolución.
-- docs/entrega/trazabilidad.md — correspondencia de los ocho requisitos funcionales y las diez reglas con el código.
-- docs/qa/resultados.md — pruebas ejecutadas, alcance y capturas reales.
-- docs/ai/uso_de_ia.md — recomendaciones incorporadas y mecanismos de verificación.
-- sql/ — creación MySQL, DDL exportado, esquema SQLite y propuesta de esquema PostgreSQL.
-- uml/ — diagramas editables y vistas de despliegue renderizadas.
-- backend/, frontend/, friotrack/ y offline_client/ — código fuente de la solución.
-
-Los ejemplos de configuración están en backend/.env.example y frontend/.env.example. El lanzador gestiona la configuración privada de la demo en el perfil de Windows. Las migraciones Django son el procedimiento de instalación del esquema MySQL/MariaDB.
-
-Para reproducir la comprobación de TLS 1.3 en el equipo local, desde un entorno Python con las dependencias de backend/requirements.txt ejecutar `python -m qa.verificar_tls_local`.
-
-## Antecedente del 9 de diciembre de 2026
-
-Las suites aprobaron 254 pruebas en total. El recorrido en Edge y MySQL cubrió la reconexión, ambas cuotas de ingreso, el segundo factor y la descarga de un certificado de seis lecturas con firma digital embebida. El informe de 17 páginas incluye el UML completo en el anexo y también está firmado. Vea las [evidencias y el verificador Ed25519](docs/qa/resultados.md). La [guía de instalación](docs/entrega/instalacion_windows.md) explica cómo enrolar su cuenta y habilitar la firma en una instalación anterior. El [diseño AWS](docs/architecture/cloud.md) y el [diagrama completo](uml/despliegue.png) acompañan al prototipo local.
+La [arquitectura AWS](docs/architecture/cloud.md) es una propuesta de diseño, no un despliegue realizado.
