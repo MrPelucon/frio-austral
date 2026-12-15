@@ -84,14 +84,18 @@ def protect_env_password(data, parse, protect=windows_protect):
     """Cambia únicamente una asignación simple y comprueba que el resto no varíe."""
     before = parse(data)
     password = before.get("DB_PASSWORD") or ""
-    if password.startswith(PREFIX):
-        return data
     text = data.decode("utf-8")
     lines = text.splitlines(keepends=True)
     matches = [i for i, line in enumerate(lines) if re.match(r"^\s*(?:export\s+)?DB_PASSWORD\s*=", line)]
     if len(matches) != 1:
         raise ValueError("Se requiere exactamente una asignación DB_PASSWORD de una línea.")
     index = matches[0]
+    # Una contraseña multilinea puede dejar restos en texto plano al reemplazar solo la primera línea.
+    # Comprobar la asignación aislada evita también aceptar continuaciones ambiguas.
+    if any(ch in password for ch in ("\r", "\n", "\0")) or parse(lines[index].encode("utf-8")).get("DB_PASSWORD") != password:
+        raise ValueError("DB_PASSWORD debe estar en una sola línea válida; no se modificó el archivo.")
+    if password.startswith(PREFIX):
+        return data
     ending = "\r\n" if lines[index].endswith("\r\n") else "\n" if lines[index].endswith("\n") else ""
     encrypted = seal_password(password, protect)
     lines[index] = "DB_PASSWORD='" + encrypted + "'" + ending
