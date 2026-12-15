@@ -6,9 +6,9 @@ from pathlib import Path
 import shutil
 import sys
 
-from scripts.database.diagnostic_log import save_report, summarize_log
+from scripts.database.diagnostic_log import save_report
 from scripts.database.errors import format_sql_error, sql_code
-from scripts.database.detector import discover_installations, probe_port, supported_version
+from scripts.database.detector import probe_port, supported_version
 from scripts.database.configuration import mysql_configuration
 
 @dataclass(frozen=True)
@@ -89,36 +89,33 @@ def existing_checks(root):
 
 
 def demo_checks():
-    """Inspecciona la demo sin iniciar el servidor, descifrar secretos ni crear perfiles."""
-    directory = Path(os.environ.get("FRIOTRACK_DEMO_HOME") or
-                     Path(os.environ.get("LOCALAPPDATA") or Path.home()) / "FrioAustralTrack" / "demo-v1")
+    """Diagnóstico del servidor externo, sin crear cuentas ni aplicar migraciones."""
+    from scripts.database.demo_external import demo_directory, read_profile, verify_identity
+    from scripts.database.detector import discover_endpoints
+    directory = demo_directory()
     checks = []
-    installations = discover_installations()
-    if any(item.kind == "servidor" for item in installations):
-        checks.append(Check("AVISO", "Ejecutable SQL localizado; la demo exige específicamente MySQL 8.4."))
+    endpoints = discover_endpoints()
+    if any(item.version and supported_version(item.version) for item in endpoints):
+        checks.append(Check("OK", "Servidor MySQL/MariaDB compatible anunciado en un puerto habitual."))
     else:
-        checks.append(Check("ERROR", "No se localizó un servidor SQL. Instale MySQL 8.4 para la demo o use --preparar con un servidor existente."))
-    profile = (directory / "perfil.dpapi").is_file()
-    data = (directory / "mysql").is_dir()
-    ready = (directory / "mysql-listo").is_file()
-    if data and not profile:
-        checks.append(Check("ERROR", "Datos de demo sin perfil asociado. Recupere el perfil original; no borre datos."))
-    elif ready and (not data or not profile):
-        checks.append(Check("ERROR", "Marcador de demo inconsistente con los archivos privados. Revise la instalación."))
-    elif not ready:
-        checks.append(Check("AVISO", "Demo aún no marcada como lista; puede ser el primer inicio o un intento incompleto."))
-    else:
-        checks.append(Check("OK", "Archivos básicos de la demo presentes; su integridad no se ha comprobado."))
+        checks.append(Check("AVISO", "No hay servidor compatible anunciado en puertos habituales; compruebe el puerto personalizado."))
+    if not (directory / "perfil.dpapi").is_file():
+        return checks + [Check("AVISO", "Demo aún no configurada; inicie su servidor y ejecute --demo.")]
+    if not (directory / "certificados.pem").is_file():
+        checks.append(Check("ERROR", "Falta la clave de firma de la demo; recupere su respaldo."))
     try:
-        hints = summarize_log(directory / "mysql.log")
-    except OSError:
-        checks.append(Check("AVISO", "No se pudo leer el registro MySQL de la demo."))
-    else:
-        for hint in hints:
-            checks.append(Check("AVISO", "Registro histórico: " + hint))
-        if not hints:
-            checks.append(Check("AVISO", "No se encontraron patrones conocidos en el final del registro; esto no demuestra ausencia de errores."))
-    checks.append(Check("AVISO", "No se inició MySQL ni se probó la autenticación de la demo."))
+        import MySQLdb
+    except ImportError:
+        return checks + [Check("ERROR", "Faltan dependencias SQL; ejecute --demo.")]
+    try:
+        profile = read_profile(directory)
+        verify_identity(profile)
+        checks.append(Check("OK", "Perfil y base exclusiva de demo autenticados; identidad verificada."))
+    except (ValueError, OSError):
+        checks.append(Check("ERROR", "Perfil de demo o identidad no verificable. Conserve los datos; revise el servidor y la cuenta Windows."))
+    except MySQLdb.Error as exc:
+        checks.append(Check("ERROR", format_sql_error(sql_code(exc))))
+    checks.append(Check("AVISO", "No se aplicaron migraciones ni se cambiaron contraseñas o datos."))
     return checks
 
 
