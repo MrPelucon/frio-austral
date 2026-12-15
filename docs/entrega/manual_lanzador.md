@@ -3,8 +3,7 @@
 ## Elegir un modo
 
 El doble clic en INICIAR.bat abre el menú. El modo existente utiliza un servidor
-local previamente iniciado, mientras que la demo privada arranca MySQL 8.4
-en su propio directorio de datos. No se cambia de modo automáticamente si
+local previamente iniciado; la demo automática crea un esquema exclusivo en un servidor local compatible ya iniciado. No se cambia de modo automáticamente si
 una conexión falla. Workbench, HeidiSQL y phpMyAdmin son clientes de
 administración, no sustitutos del servidor SQL.
 
@@ -26,8 +25,7 @@ explica qué se ha comprobado.
 | WampServer | Seleccione e inicie el motor compatible; confirme el puerto. |
 | Docker local | Publique el puerto clásico del contenedor en loopback; use el puerto publicado. |
 
-No hace falta instalar MySQL 8.4 adicionalmente para utilizar un servidor
-externo compatible. La demo privada sí lo requiere. No ejecute simultáneamente
+No hace falta instalar MySQL 8.4 adicionalmente. Ambos modos admiten MySQL/MariaDB compatible. No ejecute simultáneamente
 dos servidores que intenten escuchar en el mismo puerto.
 
 En el cliente SQL, puede consultar:
@@ -75,6 +73,22 @@ En ejecuciones posteriores elija 1 o --existente. La web escucha en
 http://127.0.0.1:5173/ y la API en http://127.0.0.1:8000/. Mantenga abierta la
 consola y presione Enter para detener el sistema. En el menú, 0 sale.
 
+## Demo automática sin MySQL 8.4 obligatorio
+
+Inicie su servidor compatible y ejecute `.\INICIAR.bat --demo` (opción 7).
+Si usa un puerto distinto, indique `--demo --puerto 3310` con su puerto real.
+En el primer inicio se pide autorización, CA TLS si procede y credenciales administrativas SQL.
+Se generan una base y cuenta SQL exclusivas, un perfil DPAPI y tres cuentas web:
+administrador, gerencia y hernan, con la contraseña inicial **DemoSegura123!**.
+La consola las muestra después del arranque. Esta clave conocida solo se usa
+en la base ficticia local. No se restablecen contraseñas modificadas.
+En siguientes arranques se reutiliza el perfil y no se pide la clave administrativa.
+
+El perfil vive en %LOCALAPPDATA%\FrioAustralTrack\demo-v2. La demo antigua
+demo-v1 se conserva, pero no se migra automáticamente. Si hubo una creación
+parcial, conserve el perfil y los datos, y consulte --diagnosticar demo.
+No se usa ni se modifica backend/.env.
+
 ## Referencia de comandos
 
 Todos se ejecutan como argumentos de INICIAR.bat.
@@ -84,7 +98,8 @@ Todos se ejecutan como argumentos de INICIAR.bat.
 | Sin argumentos / --menu | Menú interactivo |
 | --ayuda / --help | Ayuda del lanzador |
 | --existente | Inicia la instalación local configurada; no migra ni carga datos automáticamente |
-| --demo | Demo privada MySQL 8.4 con datos ficticios |
+| --demo | Demo aislada con datos ficticios en MySQL/MariaDB local |
+| --demo --puerto 3310 | Selecciona un puerto específico para crear la demo |
 | --detectar | Inventario local sin iniciar servicios |
 | --detectar --puerto 3310 | Añade un puerto de sondeo; se puede repetir |
 | --detectar --comprobar-configuracion | Prueba las credenciales locales; requiere dependencias |
@@ -99,17 +114,16 @@ Todos se ejecutan como argumentos de INICIAR.bat.
 | --perfiles guardar NOMBRE | Guarda una copia cifrada del backend/.env |
 | --perfiles restaurar NOMBRE | Recupera un perfil con respaldo previo y confirmación |
 | --perfiles proteger | Cifra DB_PASSWORD del .env activo |
-| --verificar | Ejecuta las pruebas en la demo privada, no en la base externa |
-| --simular | Inicia la simulación de la demo privada |
-| --django COMANDO | Ejecuta manage.py dentro de la demo privada |
+| --verificar | Ejecuta las pruebas en la demo aislada, no en la base externa |
+| --simular | Inicia la simulación de la demo aislada |
+| --django COMANDO | Ejecuta manage.py dentro de la demo aislada |
 | --offline COMANDO | Cliente de campo; requiere entorno Python preparado |
 | --existente --sin-navegador | Inicia la instalación existente sin abrir pestaña |
 | --demo --sin-navegador | Inicia la demo sin abrir pestaña |
 
 --sin-navegador sin otro modo conserva el comportamiento histórico de la
 demo. Para automatizar, indique explícitamente --existente o --demo. Los
-modos principales son excluyentes; --puerto y --comprobar-configuracion
-solo acompañan a --detectar. Una interrupción del proceso de inicio devuelve
+modos principales son excluyentes; --puerto acompaña a --detectar o --demo; --comprobar-configuracion solo acompaña a --detectar. Una interrupción del proceso de inicio devuelve
 130; una salida normal del menú devuelve 0. No trate una operación interrumpida
 como una instalación completada.
 
@@ -134,7 +148,7 @@ revíselo antes de compartirlo.
 | 1273 / 1193 | Compruebe versión y compatibilidad SQL |
 | 2026 / 3159 | Compruebe TLS y CA; no desactive la validación |
 | Historial Django ausente | Compruebe el destino y aplique --migrar |
-| MySQL 8.4 no localizado | Use un servidor existente o instale MySQL 8.4 para la demo |
+| Servidor compatible no localizado | Inicie MySQL/MariaDB y confirme el puerto con --detectar |
 | Puerto 8000 / 5173 ocupado | Detenga la instancia anterior; no finalice procesos desconocidos |
 | DPAPI no descifra | Use la cuenta Windows original o configure la clave SQL de forma segura |
 
@@ -154,8 +168,7 @@ La contraseña SQL de configuraciones nuevas se protege con DPAPI. Los demás
 secretos del .env activo no se cifran automáticamente. El perfil respaldado
 sí se cifra completo. Respalde aparte la base SQL, las claves PEM, los archivos
 CA, frontend/.env y los datos de la aplicación. Un perfil no es un respaldo
-de datos ni permite recuperar una clave SQL perdida. No elimine el directorio
-mysql de la demo para resolver errores de conexión.
+de datos ni permite recuperar una clave SQL perdida. No elimine el perfil ni el esquema de la demo para resolver errores de conexión.
 
 ## Límites de esta entrega
 
