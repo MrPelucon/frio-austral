@@ -87,6 +87,10 @@ La rama fase-9-demo-multimotor reúne las ocho fases y elimina la dependencia ob
 integración se debe comprobar en GitHub Actions para el commit que se
 entregue; las pruebas históricas no certifican los cambios nuevos.
 
+### Fase 10 — Formularios de registro en modales
+
+Los registros y ediciones operacionales utilizan modales centrados, con botón Volver y adaptación a pantallas pequeñas. Consulte [la documentación de fase 10](docs/entrega/fase_10_modales.md).
+
 ## Archivos de entrega
 
 - docs/entrega/instalacion_windows.md — instalación completa, permisos de MySQL y solución de errores.

@@ -79,5 +79,5 @@ export function useMutation(reload) {
     catch(e){setError(errorMessage(e));return false;}
     finally{setBusy(false);}
   }
-  return {busy,error,success,run};
+  return {busy,error,success,run,reset:()=>{setError('');setSuccess('');}};
 }

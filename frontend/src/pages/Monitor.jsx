@@ -65,7 +65,7 @@ export default function Monitor({initialTruck=''}){
           {['ALERTA_CRITICA','CADENA_ROTA'].includes(condition)&&<p role="alert" className="notice error">Alerta térmica confirmada. Revise las incidencias y acciones correctivas.</p>}
           <VehicleDetail vehicle={vehicle} snapshot={d}/>
           <div className="row-actions vehicle-detail-actions">
-            {can('register_readings')&&<a className="button primary small" href="#readings">Registrar lectura</a>}
+            {can('register_readings')&&<a className="button primary small" href="#readings?registrar=1">Registrar lectura</a>}
             {can('view_fleet','view_all_routes','view_own_routes')&&<a className="button secondary small" href={'#alerts?status=ACTIVA&truck='+truck}>Ver alertas</a>}
             {can('view_all_routes','view_own_routes')&&<a className="button secondary small" href={'#incidents?status=ABIERTA&truck='+truck}>Ver incidencias</a>}
           </div>
@@ -75,7 +75,7 @@ export default function Monitor({initialTruck=''}){
       </div>
       {can('view_all_routes','view_own_routes','manage_fleet')&&<Cargo key={truck} truck={truck}/>}
       <VehicleSensors showHistory={can('view_all_routes','view_own_routes')} snapshot={d} onManage={can('manage_monitoring')?()=>setManageTruck(vehicle.id):null}/>
-      {can('manage_monitoring')&&manageTruck===vehicle.id&&<SensorAssignmentPanel key={vehicle.id} truck={vehicle} onClose={()=>setManageTruck(null)}/>}
+      {can('manage_monitoring')&&manageTruck===vehicle.id&&<SensorAssignmentPanel key={vehicle.id} truck={vehicle} onClose={()=>setManageTruck(null)} onChange={reload}/>}
       <p className="muted">Posición registrada o simulada. No implica GPS o BLE físico.</p>
     </>}
   </div>;
