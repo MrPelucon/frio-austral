@@ -78,6 +78,15 @@ Windows y React en entornos desechables. Consulte la
 resultados de Actions. La presencia de la matriz no implica que las pruebas
 de integración hayan pasado.
 
+### Manual y cierre de la refactorización
+
+- [Manual definitivo del lanzador](docs/entrega/manual_lanzador.md): instalación por entorno, referencia de comandos, diagnóstico y perfiles.
+- [Cierre y aceptación de compatibilidad](docs/entrega/cierre_compatibilidad.md): arquitectura de las ocho fases, resultados locales, verificación de CI y consolidación.
+
+La rama fase-8-documentacion-final reúne las ocho fases. El resultado de
+integración se debe comprobar en GitHub Actions para el commit que se
+entregue; las pruebas históricas no certifican los cambios nuevos.
+
 ## Archivos de entrega
 
 - docs/entrega/instalacion_windows.md — instalación completa, permisos de MySQL y solución de errores.
@@ -89,7 +98,7 @@ de integración hayan pasado.
 - uml/ — diagramas editables y vistas de despliegue renderizadas.
 - backend/, frontend/, friotrack/ y offline_client/ — código fuente de la solución.
 
-Los ejemplos de configuración están en backend/.env.example y frontend/.env.example. El lanzador gestiona la configuración privada de la demo en el perfil de Windows. Las migraciones Django son el procedimiento de instalación del esquema MySQL.
+Los ejemplos de configuración están en backend/.env.example y frontend/.env.example. El lanzador gestiona la configuración privada de la demo en el perfil de Windows. Las migraciones Django son el procedimiento de instalación del esquema MySQL/MariaDB.
 
 Para reproducir la comprobación de TLS 1.3 en el equipo local, desde un entorno Python con las dependencias de backend/requirements.txt ejecutar `python -m qa.verificar_tls_local`.
 
