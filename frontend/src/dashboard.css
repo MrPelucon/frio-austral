@@ -7,7 +7,7 @@
 }
 .dashboard-page {
   display: grid;
-  grid-template-rows: auto auto auto auto minmax(220px, 1fr);
+  grid-template-rows: repeat(4, max-content) minmax(220px, 1fr);
   gap: 12px;
   flex: 1 0 0;
   min-height: 0;
@@ -163,7 +163,7 @@
   }
   .dashboard-page {
     gap: 8px;
-    grid-template-rows: auto auto auto auto minmax(200px, 1fr);
+    grid-template-rows: repeat(4, max-content) minmax(200px, 1fr);
   }
   .dashboard-page h1 {
     font-size: 1.45rem;
