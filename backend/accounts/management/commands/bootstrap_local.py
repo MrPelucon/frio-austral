@@ -21,15 +21,21 @@ def is_empty():
 
 
 def read_password(label, users):
-    password = getpass(label + ": ")
-    if len(password) < 10 or password != getpass("Repita la contrasena: "):
-        raise CommandError("Use al menos 10 caracteres y confirme la misma contrasena.")
-    try:
-        for user in users:
-            validate_password(password, user)
-    except ValidationError as exc:
-        raise CommandError("; ".join(exc.messages)) from exc
-    return password
+    while True:
+        password = getpass(label + " (mínimo 10 caracteres): ")
+        if len(password) < 10:
+            print("La contraseña debe tener al menos 10 caracteres. Inténtelo nuevamente.")
+            continue
+        if password != getpass("Repita la contraseña: "):
+            print("Las contraseñas no coinciden. Inténtelo nuevamente.")
+            continue
+        try:
+            for user in users:
+                validate_password(password, user)
+        except ValidationError as exc:
+            print("Contraseña rechazada: " + "; ".join(exc.messages))
+            continue
+        return password
 
 
 def initialize_accounts(password, demo_password=None, driver_password=None):
