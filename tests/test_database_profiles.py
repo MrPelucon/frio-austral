@@ -93,7 +93,7 @@ def test_project_identity_isolated(tmp_path):
 
 
 @pytest.mark.parametrize("data", [
-    b"DB_PASSWORD='primera\\nsegunda'\n",
+    b'DB_PASSWORD="primera\\nsegunda"\n',
     b"DB_PASSWORD='primera\nsegunda'\n",
     b"DB_PASSWORD=plain\nDB_PASSWORD=dpapi:v1:YWJj\n",
 ])
