@@ -63,6 +63,18 @@ Antes de dar por validada la entrega:
 El usuario puede repetir el recorrido con Laragon, XAMPP, WampServer o
 MySQL independiente. No utilice bases de producción para esta aceptación.
 
+### Ejecución local de cierre
+
+En Linux se ejecutaron las suites de perfiles, aislamiento de CI, errores
+SQL, registro de diagnóstico y Windows: **69 aprobadas y 3 omitidas**
+(las tres requieren Windows). Incluye tres nuevas regresiones que impiden
+proteger asignaciones de contraseña multilínea o duplicadas. Se contrastaron
+los hashes de profiles.py, secret_storage.py y test_database_profiles.py
+con los blobs de GitHub. DPAPI fue simulado en Linux; no se ejecutaron
+servidores SQL, la suite completa Django/React ni el lanzador Windows.
+La interrupción del proceso ahora retorna 130 para evitar que el asistente
+interprete una cancelación como éxito.
+
 ## Consolidación y entrega
 
 La rama fase-8-documentacion-final contiene los cambios acumulados desde
