@@ -1,4 +1,5 @@
 import React, {useState} from 'react';
+import FormModal from '../components/FormModal.jsx';
 import {api} from '../api/client.js';
 import {Field, Message, PageTitle, Pagination, Status, Table, useCatalog, useMutation, useQuery} from '../components/ui.jsx';
 import {PermissionChoices, PermissionSummary, roleName} from '../components/RolePermissions.jsx';
@@ -30,12 +31,11 @@ function RoleList({rows, loading, permissions}) {
   </div>;
 }
 
-function AccessForm({type, record, permissions, roles, cancel, saved}) {
+function AccessForm({type, record, permissions, roles, cancel, saved, mutation}) {
   const isRole = type === 'roles';
   const [form, setForm] = useState(() => isRole
     ? {name: record?.name ?? '', permissions: record?.permissions ?? []}
     : {username: '', first_name: record?.first_name ?? '', last_name: record?.last_name ?? '', email: record?.email ?? '', password: '', role_ids: record?.role_ids ?? [], is_active: record?.is_active ?? true});
-  const mutation = useMutation();
   const set = (key, value) => setForm(current => ({...current, [key]: value}));
   function toggle(key, value) {
     setForm(current => ({...current, [key]: current[key].includes(value)
@@ -87,15 +87,16 @@ function AccessEditor({type, editor, choices, roles, goBack, saved}) {
   const error = catalog.error || detail.error;
   const protectedRecord = !creating && detail.data && !detail.data.editable;
   const name = isRole ? roleName(detail.data?.name) : detail.data?.username;
-  return <div className="access-editor">
-    <PageTitle title={(creating ? 'Crear ' : 'Editar ') + (isRole ? 'rol' : 'usuario')}
-      description={creating ? (isRole ? 'Elige los permisos del nuevo rol.' : 'Completa los datos y asigna los roles del usuario.') : name}/>
+  const mutation = useMutation();
+  return <FormModal title={(creating ? 'Crear ' : 'Editar ') + (isRole ? 'rol' : 'usuario')}
+    description={creating ? (isRole ? 'Elige los permisos del nuevo rol.' : 'Completa los datos y asigna los roles del usuario.') : name}
+    onClose={goBack} busy={mutation.busy} wide={isRole}>
     <Message error={error || (protectedRecord ? 'Este registro está protegido.' : '')}/>
     {error && <button className="secondary" onClick={() => {detail.reload(); catalog.reload();}}>Reintentar</button>}
     {loading && <p role="status">Cargando formulario…</p>}
     {!loading && !error && !protectedRecord && (creating || detail.data) &&
-      <AccessForm type={type} record={detail.data} permissions={choices.data ?? []} roles={roles.rows} cancel={goBack} saved={saved}/>}
-  </div>;
+      <AccessForm type={type} record={detail.data} permissions={choices.data ?? []} roles={roles.rows} cancel={goBack} saved={saved} mutation={mutation}/>}
+  </FormModal>;
 }
 
 export default function AccessPage({type, editor, goBack}) {
@@ -106,14 +107,11 @@ export default function AccessPage({type, editor, goBack}) {
   const roles = useCatalog('/api/auth/roles/', !isRole && Boolean(editor));
   const permissions = useQuery(isRole ? '/api/auth/permissions/' : null);
   const rows = list.data?.results ?? [];
-  if (editor) {
-    const editorHash = location.hash;
-    return <AccessEditor key={editor} type={type} editor={editor} choices={permissions} roles={roles} goBack={goBack}
-      saved={() => {
-        list.reload();
-        setNotice(isRole ? 'Rol guardado correctamente.' : 'Usuario guardado correctamente.');
-        if (location.hash === editorHash) goBack();
-      }}/>;
+  const editorHash = location.hash;
+  function saved() {
+    list.reload();
+    setNotice(isRole ? 'Rol guardado correctamente.' : 'Usuario guardado correctamente.');
+    if (location.hash === editorHash) goBack();
   }
   const userColumns = [
     {label: 'Usuario', key: 'username'},
@@ -133,5 +131,6 @@ export default function AccessPage({type, editor, goBack}) {
         : <Table rows={rows} columns={userColumns} loading={list.loading}/>}
       <Pagination data={list.data} page={page} setPage={setPage}/>
     </section>
+    {editor && <AccessEditor key={editor} type={type} editor={editor} choices={permissions} roles={roles} goBack={goBack} saved={saved}/>}
   </>;
 }
