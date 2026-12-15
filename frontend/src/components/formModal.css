@@ -1,0 +1,92 @@
+/* Formularios superpuestos a la sección actual, sin modificar sus dimensiones. */
+.form-modal {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  padding: 0;
+  width: min(44rem, calc(100vw - 2rem));
+  max-width: none;
+  max-height: calc(100dvh - 2rem);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: white;
+  color: #172136;
+  box-shadow: 0 24px 70px #0f172a50;
+  overflow: hidden;
+}
+.form-modal[open] {
+  display: flex;
+  flex-direction: column;
+}
+.form-modal-wide {
+  width: min(65rem, calc(100vw - 2rem));
+}
+.form-modal::backdrop {
+  background: #10182999;
+}
+.form-modal-header {
+  flex: none;
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--line);
+  background: #f5f8fc;
+}
+.form-modal-header h2 {
+  margin: 12px 0 0;
+  font-size: 1.2rem;
+  overflow-wrap: anywhere;
+}
+.form-modal-header p {
+  color: var(--muted);
+  font-size: .82rem;
+  margin-top: 5px;
+}
+.form-modal-back {
+  padding: 7px 12px;
+  font-size: .82rem;
+}
+.form-modal-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  min-width: 0;
+  padding: 20px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.form-modal-body .form-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+}
+.form-modal-body .form-footer {
+  padding-top: 12px;
+  border-top: 1px solid #e2e8f0;
+  flex-wrap: wrap;
+}
+.form-modal-body .panel.access-form {
+  border: 0;
+  margin: 0;
+  box-shadow: none;
+}
+.form-modal-body .access-form-body,
+.form-modal-body .access-form-actions {
+  padding-inline: 0;
+}
+.form-modal-body .access-form > .notice {
+  margin: 0;
+}
+.form-modal-body .access-form-body {
+  padding-top: 0;
+}
+.form-modal-body .table-wrap {
+  max-height: 300px;
+}
+@media (max-width: 600px), (max-height: 580px) {
+  .form-modal, .form-modal-wide {
+    width: min(100% - 1rem, 44rem);
+    max-height: calc(100dvh - 1rem);
+  }
+  .form-modal-header { padding: 10px 12px; }
+  .form-modal-header h2 { margin-top: 8px; font-size: 1.05rem; }
+  .form-modal-body { padding: 12px; }
+}
+@media (max-width: 600px) {
+  .form-modal-body .form-grid { grid-template-columns: minmax(0, 1fr); }
+}
