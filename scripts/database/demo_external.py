@@ -62,8 +62,10 @@ def read_profile(directory, protect=windows_protect):
 
 
 def choose_endpoint(extra_ports=(), read=input, write=print):
+    selected_ports = {parse_port(port) for port in extra_ports}
     candidates = [item for item in discover_endpoints(extra_ports)
-                  if item.version and supported_version(item.version)]
+                  if item.version and supported_version(item.version)
+                  and (not selected_ports or item.port in selected_ports)]
     if not candidates:
         raise RuntimeError("No se encontró MySQL/MariaDB compatible activo. Inicie su servidor "
                            "y pruebe --demo --puerto PUERTO si usa uno distinto.")
@@ -114,7 +116,7 @@ def verify_identity(profile):
             raise ValueError("El motor de la demo cambió o no cumple la versión mínima.")
         with conn.cursor() as cursor:
             cursor.execute("SELECT id FROM friotrack_demo_identity LIMIT 2")
-            if cursor.fetchall() != ((profile["identity"],),):
+            if tuple(cursor.fetchall()) != ((profile["identity"],),):
                 raise ValueError("La identidad de la base no coincide; no se ejecutarán migraciones.")
     except MySQLdb.Error as exc:
         if exc.args and exc.args[0] == 1146:
