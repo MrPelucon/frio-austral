@@ -1,5 +1,8 @@
 # Iniciar Frío-Austral Track en Windows
 
+Consulte el [manual definitivo de comandos](manual_lanzador.md) y la
+[lista de aceptación de compatibilidad](cierre_compatibilidad.md).
+
 ## Primer inicio
 
 1. Instale Python 3.12 y Node.js 22.12 o posterior con npm. Elija un servidor MySQL o MariaDB compatible (MySQL 8.0.11+ o MariaDB 10.5+). MySQL Community Server 8.4 es obligatorio únicamente para la demo privada.
@@ -291,7 +294,7 @@ Para una instalación anterior, configure `MFA_ENCRYPTION_KEY` antes del enrolam
 
 | Mensaje o síntoma | Qué revisar |
 |---|---|
-| Falta Python, Node.js, npm o MySQL 8.4 | Instale el requisito indicado. Vuelva a abrir el lanzador para que reciba el PATH actualizado. |
+| Falta Python, Node.js, npm o el servidor SQL | Instale el requisito indicado. MySQL 8.4 es obligatorio solo para la demo privada. Vuelva a abrir el lanzador para actualizar el PATH. |
 | Falló la descarga de una dependencia | Revise la conexión de la primera instalación y repita el doble clic. |
 | El puerto 5173 u 8000 está ocupado | Cierre la sesión anterior o el servicio que utiliza ese puerto y abra la demo otra vez. |
 | La web está lista y falta la pestaña | Abra `http://127.0.0.1:5173/` en Edge. El backend escucha en `http://127.0.0.1:8000/`. |
