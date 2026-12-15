@@ -1,5 +1,6 @@
-import React,{useEffect,useState} from 'react';
+import React,{useState} from 'react';
 import {api} from '../api/client.js';
+import FormModal from '../components/FormModal.jsx';
 import SensorAssignmentPanel from '../components/SensorAssignmentPanel.jsx';
 import {monitorHref} from '../fleetSelection.js';
 import {useAuth} from '../auth/AuthContext.jsx';
@@ -45,15 +46,8 @@ export default function CatalogPage({type,initialFilters={}}){
     drivers=useCatalog('/api/v1/drivers/',write&&type==='routes');
   const mutation=useMutation(()=>{q.reload();if(type==='assignments')sensors.reload();});
   const change=(key,value)=>setForm(f=>({...f,[key]:value,...(type==='sensors'&&key==='status'&&value!=='ACTIVO'?{initial_truck_id:''}:{})}));
-  useEffect(()=>{
-    if (!form && !assignmentPanel) return;
-    const close = event=>{event.preventDefault();setForm(null);setAssignmentPanel(null);};
-    window.addEventListener('frio-back',close);
-    return ()=>window.removeEventListener('frio-back',close);
-  },[form,assignmentPanel]);
-  useEffect(()=>{if(form)document.getElementById('catalog-editor')?.scrollIntoView({block:'start'});},[Boolean(form),editing?.id]);
-  function edit(row){setAssignmentPanel(null);setEditing(row);setForm(Object.fromEntries(config.fields.map(([key,,kind])=>[key,formatField(key,kind,row)])));}
-  function create(){setAssignmentPanel(null);setEditing(null);setForm({...config.initial,...(type==='routes'?{date:today()}: {}),...(type==='sensors'?{initial_truck_id:''}:type==='trucks'&&branchFilter?{branch:branchFilter}:{})});}
+  function edit(row){mutation.reset();setAssignmentPanel(null);setEditing(row);setForm(Object.fromEntries(config.fields.map(([key,,kind])=>[key,formatField(key,kind,row)])));}
+  function create(){mutation.reset();setAssignmentPanel(null);setEditing(null);setForm({...config.initial,...(type==='routes'?{date:today()}: {}),...(type==='sensors'?{initial_truck_id:''}:type==='trucks'&&branchFilter?{branch:branchFilter}:{})});}
   async function submit(e){
     e.preventDefault();
     const data=payload(type,form,config);
@@ -72,12 +66,12 @@ export default function CatalogPage({type,initialFilters={}}){
   if(manageSensors&&['sensors','trucks','routes'].includes(type))columns.push({label:'Asignación',render:r=>type==='sensors'?<button className="secondary small" onClick={()=>{setForm(null);setAssignmentPanel({sensor:r});}}>Gestionar flota</button>:type==='trucks'?<button className="secondary small" onClick={()=>{setForm(null);setAssignmentPanel({truck:r});}}>Gestionar sensores</button>:<button className="secondary small" disabled={!trucks.rows.some(t=>t.id===r.truck)} onClick={()=>{setForm(null);setAssignmentPanel({truck:trucks.rows.find(t=>t.id===r.truck)});}}>Sensores del camión</button>});
   if(type==='trucks'&&monitoring==='missing')columns.push({label:'Motivo sin monitoreo',render:r=>r.monitoring_detail||'—'});
   if(write)columns.push({label:'Operaciones',render:r=><div className="row-actions">{type!=='assignments'&&!(type==='routes'&&r.ended_at)&&<button className="secondary small" disabled={mutation.busy} onClick={()=>edit(r)}>{type==='sensors'?'Editar sensor':'Editar'}</button>}{((type==='assignments'&&!r.ended_at)||(['branches','trucks'].includes(type)&&r.is_active)||(type==='sensors'&&r.device_status!=='INACTIVO'))&&<button className="danger small" disabled={mutation.busy} onClick={()=>disable(r)}>{type==='assignments'?'Cerrar':type==='sensors'&&!r.assigned_truck_id?'Deshabilitar':'Desactivar'}</button>}</div>});
-  return <><PageTitle title={config.title} description={config.desc}>{write&&<button className="primary" onClick={create}>+ Nuevo registro</button>}</PageTitle><Message error={q.error||mutation.error||branches.error||trucks.error||sensors.error||drivers.error} success={mutation.success}/>
+  return <><PageTitle title={config.title} description={config.desc}>{write&&<button className="primary" onClick={create}>+ Nuevo registro</button>}</PageTitle><Message error={q.error||(!form&&mutation.error)||branches.error||trucks.error||sensors.error||drivers.error} success={mutation.success}/>
     {assignmentPanel&&manageSensors&&<SensorAssignmentPanel key={assignmentPanel.sensor?'s'+assignmentPanel.sensor.id:'t'+assignmentPanel.truck.id} {...assignmentPanel} onClose={()=>setAssignmentPanel(null)} onChange={q.reload}/>}
-    {form&&<section id="catalog-editor" className="panel"><div className="panel-heading"><h2>{editing?(type==='sensors'?'Editar sensor · '+editing.code:'Editar registro'):'Nuevo registro'}</h2><button className="secondary" onClick={()=>setForm(null)} disabled={mutation.busy}>Cancelar</button></div><form onSubmit={submit} className="form-grid">
+    {form&&write&&<FormModal title={editing?(type==='sensors'?'Editar sensor · '+editing.code:'Editar registro'):'Nuevo registro · '+config.title} onClose={()=>{setForm(null);setEditing(null);mutation.reset();}} busy={mutation.busy}><Message error={mutation.error||branches.error||trucks.error||sensors.error||drivers.error}/><form onSubmit={submit} className="form-grid">
     {config.fields.map(([key,label,kind])=><Field key={key} label={label}>{kind==='check'?<input type="checkbox" checked={Boolean(form[key])} onChange={e=>change(key,e.target.checked)}/>:choices[kind]?<Select required options={choices[kind]} value={form[key]} onChange={v=>change(key,v)}/>:<input type={kind==='driver'?'number':kind==='optional'||!kind?'text':kind} step={kind==='number'?'any':undefined} required={!['optional','number','datetime-local'].includes(kind)} value={form[key]??''} onChange={e=>change(key,e.target.value)}/>}</Field>)}
     {type==='sensors'&&!editing&&<Field label="Flota asignada (opcional)"><Select options={options(trucks.rows.filter(r=>r.is_active),r=>r.code+' · '+r.plate)} value={form.initial_truck_id} disabled={form.status!=='ACTIVO'} onChange={v=>change('initial_truck_id',v)} placeholder="Sin flota asignada"/></Field>}
     {type==='sensors'&&<p className="muted" style={{gridColumn:'1/-1'}}>Un dispositivo habilitado puede asignarse a un camión. Sin asignación vigente, su estado operativo será Inactivo. Para impedir nuevas asignaciones, seleccione INACTIVO o MANTENIMIENTO.</p>}
-    <div className="form-footer"><button className="primary" disabled={mutation.busy}>{mutation.busy?'Guardando…':'Guardar cambios'}</button></div></form></section>}
+    <div className="form-footer"><button className="primary" disabled={mutation.busy}>{mutation.busy?'Guardando…':'Guardar cambios'}</button></div></form></FormModal>}
     <section className="panel"><div className="panel-heading"><h2>Registros</h2>{type==='trucks'&&<Field label="Sede"><Select options={options(branches.rows,r=>r.name)} value={branchFilter} onChange={v=>{setBranchFilter(v);setPage(1);}} placeholder="Todas las sedes"/></Field>}{type==='trucks'&&<Field label="Disponibilidad"><Select options={[{value:'true',label:'Solo activos'},{value:'false',label:'Solo inactivos'}]} value={active} onChange={v=>{setActive(v);if(v!=='true')setMonitoring('');setPage(1);}} placeholder="Todos los vehículos"/></Field>}{type==='trucks'&&<Field label="Monitoreo"><Select options={[{value:'missing',label:'Sin monitoreo'}]} value={monitoring} onChange={v=>{setMonitoring(v);if(v==='missing')setActive('true');setPage(1);}} placeholder="Todos"/></Field>}{['trucks','sensors'].includes(type)&&<Select options={selectValues(type==='trucks'?stateOptions:sensorOptions)} value={filter} onChange={v=>{setFilter(v);setPage(1);}} placeholder="Todos los estados"/>}{type==='trucks'&&(active||monitoring||filter||branchFilter)&&<button className="secondary" onClick={()=>{setActive('');setMonitoring('');setFilter('');setBranchFilter('');setPage(1);}}>Limpiar filtros</button>}<button className="secondary" onClick={q.reload}>Actualizar</button></div>{type==='sensors'&&<p className="muted sensor-catalog-note">Estado operativo: un sensor sin flota asignada se muestra inactivo. La habilitación del dispositivo se configura al editarlo.</p>}{type==='trucks'&&monitoring==='missing'&&<p className="muted">Vehículos activos sin sensor o ruta activa, sin mediciones o con lecturas de más de 10 minutos de antigüedad.</p>}<Table columns={columns} rows={q.data?.results||[]} loading={q.loading}/><Pagination data={q.data} page={page} setPage={setPage}/></section></>;
 }
