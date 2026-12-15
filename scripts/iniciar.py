@@ -202,7 +202,11 @@ def run():
                         raise RuntimeError("Hay migraciones pendientes. Ejecute INICIAR.bat --migrar antes de iniciar o inicializar.") from exc
                     raise
                 if args.inicializar:
-                    call_command("bootstrap_local")
+                    from django.core.management.base import CommandError
+                    try:
+                        call_command("bootstrap_local")
+                    except CommandError as exc:
+                        raise RuntimeError(str(exc)) from exc
                     return
                 banner = lambda: print("Instalación existente: ingresa con tus credenciales habituales.")
             else:
