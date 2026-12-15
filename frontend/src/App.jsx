@@ -62,6 +62,14 @@ function Shell(){
     setHash(fallback);
     setError('');
   }
+  // Cerrar un editor no debe navegar a una sección distinta (p. ej. Choferes).
+  function closeAccessEditor() {
+    const target = page.id;
+    const prior = previous === target ? null : previous;
+    history.replaceState({...history.state, frioNavigation: {userId, hash: target, previous: prior}}, '', '#' + target);
+    setHash(target);
+    setError('');
+  }
   async function exit(){setBusy(true);setError('');try{await signOut();location.hash='';}catch(e){setError('No se pudo cerrar la sesión en el servidor. '+errorMessage(e));}finally{setBusy(false);}}
   function content(){
     if(!page)return <section className="panel">No tiene permisos operacionales asignados.</section>;
@@ -72,7 +80,7 @@ function Shell(){
     if(page.id==='monitor')return <Monitor initialTruck={filters.truck}/>;
     if(page.id==='incidents')return <Incidents initialFilters={filters}/>;
     if(['readings','alerts'].includes(page.id))return <History type={page.id} initialFilters={filters}/>;
-    if(accessPage)return <AccessPage type={page.id} editor={editor} goBack={goBack}/>;
+    if(accessPage)return <AccessPage type={page.id} editor={editor} goBack={closeAccessEditor}/>;
     return <CatalogPage type={page.id} initialFilters={filters}/>;
   }
   return <div className="app-shell"><header className="site-header"><a className="brand" href={'#'+(pages[0]?.id||'')}>❄ FRÍO-AUSTRAL <span>TRACK</span></a><span className="header-context">CENTRO DE CONTROL TÉRMICO</span><div className="header-user">{can("view_fleet","view_all_routes","view_own_routes")&&<NotificationCenter key={user.id+":"+sessionGeneration()+":"+user.permissions.join(",")} userId={user.id}/>}<a href="#security" className="header-button">Seguridad y MFA</a><span className="header-identity">{user.first_name||user.username}<small>{user.roles.join(' · ')||'Sin rol'}</small></span><button className="header-button" disabled={busy} onClick={exit}>Cerrar sesión</button></div></header><aside className="sidebar"><p>OPERACIONES</p><nav>{pages.map(p=><a key={p.id} href={'#'+p.id} className={page?.id===p.id?'selected':''} aria-current={page?.id===p.id?'page':undefined}><span aria-hidden="true">{p.icon}</span>{p.label}</a>)}</nav><div className="sidebar-foot">Frío-Austral S.A.<br/>Entorno de evaluación</div></aside><main className={'workspace '+(page?.id==='dashboard'?'dashboard-workspace':'')}>{showBack && <button type="button" className="app-back" onClick={goBack}><span aria-hidden="true">←</span> Atrás</button>}<Message error={error || profileError}/>{page?<ProtectedRoute permissions={page.permissions}><React.Fragment key={page.id+'?'+JSON.stringify(filters)}>{content()}</React.Fragment></ProtectedRoute>:content()}</main></div>;
