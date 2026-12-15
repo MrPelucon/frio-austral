@@ -29,7 +29,7 @@ flowchart TD
     F --> G[Migraciones Django]
     G --> H[Inicialización opcional]
     H --> I[Django y React]
-    B --> J[Demo privada MySQL 8.4]
+    B --> J[Demo aislada MySQL/MariaDB]
     B --> K[Diagnóstico y perfiles]
 ~~~
 
@@ -57,7 +57,7 @@ Antes de dar por validada la entrega:
 - [ ] Inicio de sesión y acceso según rol; pedidos, sensores, rutas e incidencias.
 - [ ] Reinicio de la aplicación con datos conservados.
 - [ ] Restauración de perfil y comprobación de conexión.
-- [ ] Demo privada MySQL 8.4 y cierre de servicios con Enter.
+- [ ] Demo aislada en MySQL/MariaDB y cierre de servicios web con Enter.
 - [ ] Registro de resultados, versión real de motor y entorno, sin secretos.
 
 El usuario puede repetir el recorrido con Laragon, XAMPP, WampServer o
@@ -76,6 +76,8 @@ La interrupción del proceso ahora retorna 130 para evitar que el asistente
 interprete una cancelación como éxito.
 
 ## Consolidación y entrega
+
+La fase posterior fase-9-demo-multimotor sustituye el arranque de MySQL 8.4 privado por una base de demo exclusiva en un servidor compatible activo. Se incorporan pruebas específicas del nuevo modo; los resultados de fase 8 no certifican automáticamente esta modificación.
 
 La rama fase-8-documentacion-final contiene los cambios acumulados desde
 las fases 1 a 7. Su pull request contra main permite integrar las ocho
