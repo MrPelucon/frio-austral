@@ -20,7 +20,9 @@ except ModuleNotFoundError as exc:
             "Instale python-dotenv para cargar backend/.env o configure las variables de entorno."
         ) from exc
 else:
-    load_dotenv(BASE_DIR / ".env", override=False)
+    # La demo tiene configuración propia: nunca incorpora valores del .env de trabajo.
+    if os.environ.get("FRIOTRACK_DEMO_MODE") != "1":
+        load_dotenv(BASE_DIR / ".env", override=False)
 
 
 def required(name):
