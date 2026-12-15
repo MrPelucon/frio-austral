@@ -10,10 +10,10 @@ OPTIONS = (
     ("4", "Preparar base de datos y permisos"),
     ("5", "Aplicar migraciones"),
     ("6", "Diagnosticar errores"),
-    ("7", "Iniciar demo privada MySQL 8.4"),
-    ("8", "Ejecutar pruebas de la demo privada"),
+    ("7", "Iniciar demo automática MySQL/MariaDB"),
+    ("8", "Ejecutar pruebas de la demo"),
     ("9", "Inicializar usuarios y roles de una base nueva"),
-    ("10", "Simular flota en la demo privada"),
+    ("10", "Simular flota en la demo"),
     ("11", "Administrar perfiles de conexión protegidos"),
     ("0", "Salir"),
 )
@@ -81,7 +81,7 @@ def run_menu(root, invoke=None, read=input, write=print):
             elif choice == "5":
                 result = invoke(["--migrar"])
             elif choice == "6":
-                target = read("Diagnosticar [1] servidor existente / [2] demo privada: ").strip()
+                target = read("Diagnosticar [1] servidor existente / [2] demo automática: ").strip()
                 if target not in {"1", "2"}:
                     write("Opción de diagnóstico no válida.")
                     continue
