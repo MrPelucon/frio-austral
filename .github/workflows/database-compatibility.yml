@@ -5,6 +5,8 @@ on:
   push:
     branches:
       - fase-7-pruebas-compatibilidad
+      - fase-8-documentacion-final
+      - main
   workflow_dispatch:
 
 permissions:
