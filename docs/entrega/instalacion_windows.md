@@ -5,10 +5,10 @@ Consulte el [manual definitivo de comandos](manual_lanzador.md) y la
 
 ## Primer inicio
 
-1. Instale Python 3.12 y Node.js 22.12 o posterior con npm. Elija un servidor MySQL o MariaDB compatible (MySQL 8.0.11+ o MariaDB 10.5+). MySQL Community Server 8.4 es obligatorio únicamente para la demo privada.
+1. Instale Python 3.12 y Node.js 22.12 o posterior con npm. Elija un servidor MySQL o MariaDB compatible (MySQL 8.0.11+ o MariaDB 10.5+). No es necesario instalar MySQL 8.4: ambos modos usan un servidor SQL compatible ya iniciado.
 2. Extraiga el ZIP completo en una carpeta donde pueda escribir. Abra la raíz del proyecto y haga doble clic en **INICIAR.bat**. Se abrirá el menú. La primera instalación necesita conexión para descargar dependencias.
 3. Para usar Laragon, XAMPP, WampServer, Docker local o un servidor instalado aparte, inicie su servidor y seleccione **3. Asistente de instalación MySQL/MariaDB**. Siga las confirmaciones para preparar la base, migrar e inicializar las cuentas si la base está vacía. En siguientes ejecuciones use **1. Iniciar sistema con servidor existente**.
-4. Para la demostración original, elija **7. Iniciar demo privada MySQL 8.4**. La consola mostrará sus tres cuentas y contraseñas cuando esté lista. La web se abre en http://127.0.0.1:5173/.
+4. Para la demostración automática, inicie su servidor y elija **7. Iniciar demo automática MySQL/MariaDB**. Autorice la creación de una base aislada y proporcione la cuenta administrativa SQL la primera vez. La consola mostrará sus tres cuentas y contraseñas cuando esté lista. La web se abre en http://127.0.0.1:5173/.
 5. Mantenga la consola abierta. Presione Enter para detener el sistema y regresar al menú; elija 0 para salir. Las bases de datos y configuraciones se conservan.
 
 | Rol | Usuario | Qué puede mostrar |
@@ -17,7 +17,7 @@ Consulte el [manual definitivo de comandos](manual_lanzador.md) y la
 | Operaciones | `gerencia` | Monitoreo, alertas y gestión de incidencias |
 | Conductor | `hernan` | Rutas asignadas y registro de lecturas |
 
-La demo arranca su propia instancia MySQL en un puerto local, aplica las migraciones y carga la flota ficticia en la primera instalación. Las tres contraseñas son distintas. Windows protege el archivo que contiene los accesos de demostración mediante DPAPI para la cuenta local. Si se cambia una contraseña en la aplicación, la consola indica que debe utilizarse la actualizada. Django usa una cuenta MySQL dedicada.
+La demo crea un esquema y un usuario SQL exclusivos en el servidor local elegido, aplica las migraciones y carga la flota ficticia en la primera instalación. Las tres cuentas web tienen la clave inicial DemoSegura123!; no se usa como contraseña SQL ni se aplica a bases de trabajo. Windows protege el archivo que contiene los accesos de demostración mediante DPAPI para la cuenta local. Si se cambia una contraseña en la aplicación, la consola indica que debe utilizarse la actualizada. Django usa una cuenta MySQL dedicada.
 
 ## Opciones del mismo lanzador
 
@@ -26,7 +26,7 @@ Abra PowerShell en la carpeta del proyecto. Para cambiar de modo, detenga la dem
 | Acción | Comando |
 |---|---|
 | Abrir el menú interactivo | `.\INICIAR.bat --menu` |
-| Iniciar la demo privada directamente | `.\INICIAR.bat --demo` |
+| Iniciar la demo aislada directamente | `.\INICIAR.bat --demo` |
 | Inicializar cuentas y roles de una base nueva | `.\INICIAR.bat --inicializar` |
 | Preparar configuración y permisos (alias de --preparar) | `.\INICIAR.bat --configurar` |
 | Abrir el sistema y simular movimiento y temperatura | `.\INICIAR.bat --simular` |
@@ -39,7 +39,7 @@ El modo `--existente` requiere una base MySQL o MariaDB local ya configurada y m
 
 ## Conexión a un servidor existente (fase 1)
 
-El modo explícito --demo conserva su instancia privada MySQL 8.4. Para
+El modo --demo crea su propia base en un servidor local compatible ya iniciado. Para
 utilizar un servidor MySQL o MariaDB de Laragon, XAMPP, Docker local o una
 instalación administrada con Workbench/HeidiSQL/phpMyAdmin:
 
@@ -131,13 +131,12 @@ de gestión de usuarios para una instalación nueva. Las operaciones DDL
 pueden quedar parcialmente aplicadas si el servidor falla; revise y repita
 el proceso tras corregir el error, sin eliminar datos ni restablecer cuentas.
 
---preparar y --migrar no necesitan Node.js; el inicio web sí. El modo demo
-privado continúa requiriendo MySQL 8.4. No se admite el aprovisionamiento
+--preparar y --migrar no necesitan Node.js; el inicio web sí. El modo demo también admite un servidor MySQL/MariaDB local compatible. No se admite el aprovisionamiento
 automático remoto ni de versiones inferiores al mínimo de Django 5.2.
 
 ## Diagnóstico y errores (fase 4)
 
-Para diagnosticar un fallo de la demo privada MySQL 8.4:
+Para diagnosticar un fallo de la demo automática MySQL/MariaDB:
 
 ```powershell
 .\INICIAR.bat --diagnosticar
@@ -156,10 +155,7 @@ Python y localización de Node.js/npm; en el modo existente comprueba la
 configuración local, la CA si se configuró, el puerto, la autenticación,
 la versión del servidor y el acceso de lectura al historial Django.
 No verifica todos los permisos de escritura ni las migraciones pendientes.
-En modo demo, inspecciona los ejecutables localizados, marcadores y archivos
-privados y resume patrones de error de los últimos 64 KiB de mysql.log.
-Es un análisis histórico, no prueba que el servidor esté actualmente activo
-ni verifica la integridad del perfil ni autentica con él.
+En modo demo, detecta los puertos habituales y autentica el perfil guardado; verifica el identificador de la base exclusiva sin migrar ni cambiar datos.
 
 El informe se guarda en %LOCALAPPDATA%\FrioAustralTrack\diagnostico\ultimo.log
 y reemplaza el anterior. Solo incluye mensajes predefinidos, no contraseñas,
@@ -177,8 +173,7 @@ avisos no son una garantía de funcionamiento).
 | 2026 / 3159 | Revise certificado, CA y TLS sin desactivar la verificación. |
 | 1146 | Revise el esquema y las migraciones, previa copia de seguridad. |
 
-Los errores del lanzador ahora muestran el último código SQL disponible de
-la demo y recomendaciones, sin volcar el mensaje original del servidor.
+Los errores SQL muestran códigos y recomendaciones, sin volcar el mensaje original del servidor.
 Los registros originales de MySQL y de servicios son independientes del
 informe y pueden contener información sensible: no los comparta sin revisar.
 
@@ -188,7 +183,7 @@ El menú es el comportamiento por defecto en una consola interactiva. Para
 automatización, use --existente o --demo explícitamente; no se selecciona
 ningún servidor implícitamente. Los comandos anteriores siguen disponibles,
 incluidos --simular, --verificar, --django y --offline (los primeros tres
-siguen operando en la demo privada).
+siguen operando en la demo aislada).
 
 | Opción | Función |
 |---|---|
@@ -197,11 +192,11 @@ siguen operando en la demo privada).
 | 3 | Asistente: detectar, preparar, migrar, inicializar opcionalmente e iniciar. |
 | 4 | Preparar configuración, base y permisos. |
 | 5 | Aplicar migraciones previa confirmación. |
-| 6 | Diagnosticar servidor existente o demo privada. |
-| 7 | Iniciar demo privada MySQL 8.4. |
-| 8 | Ejecutar pruebas de la demo privada. |
+| 6 | Diagnosticar servidor existente o demo aislada. |
+| 7 | Iniciar demo automática MySQL/MariaDB. |
+| 8 | Ejecutar pruebas de la demo aislada. |
 | 9 | Inicializar administrador y roles en una base nueva. |
-| 10 | Simular flota en la demo privada. |
+| 10 | Simular flota en la demo aislada. |
 | 11 | Administrar perfiles locales de conexión. |
 | 0 | Salir. |
 
@@ -217,8 +212,7 @@ contraseña para el administrador de negocio y ofrece datos de prueba
 opcionales. No concede privilegios de superusuario Django ni cambia
 cuentas existentes. Si ya hay datos, conserva la instalación.
 
-Para ver ayuda use --ayuda o --help. El modo demo privado sigue siendo
-independiente y requiere MySQL 8.4.
+Para ver ayuda use --ayuda o --help. El modo demo es independiente de la base de trabajo y admite ambos motores.
 
 ## Persistencia y seguridad (fase 6)
 
@@ -273,10 +267,7 @@ administrativas introducidas por getpass.
 El lanzador usa un bloqueo por copia del proyecto, además del bloqueo de
 la demo, para impedir operaciones simultáneas de preparación, restauración,
 migración y arranque desde esta copia. No bloquea herramientas externas
-ni otras copias que utilicen el mismo servidor. Si el puerto reservado
-de la demo está ocupado, se detiene antes de iniciar MySQL. Cierre
-el servicio en conflicto y repita; no se borran datos ni se cambia de
-servidor automáticamente. Use los diagnósticos de la fase 4 ante un fallo.
+ni otras copias que utilicen el mismo servidor. La demo no inicia ni detiene el servidor SQL. Si el servidor o puerto guardado no responde, se detiene sin cambiar de base automáticamente. Use los diagnósticos de la fase 4 ante un fallo.
 
 ## MFA y firma
 
@@ -294,10 +285,10 @@ Para una instalación anterior, configure `MFA_ENCRYPTION_KEY` antes del enrolam
 
 | Mensaje o síntoma | Qué revisar |
 |---|---|
-| Falta Python, Node.js, npm o el servidor SQL | Instale el requisito indicado. MySQL 8.4 es obligatorio solo para la demo privada. Vuelva a abrir el lanzador para actualizar el PATH. |
+| Falta Python, Node.js, npm o el servidor SQL | Instale el requisito indicado. Vuelva a abrir el lanzador para actualizar el PATH. |
 | Falló la descarga de una dependencia | Revise la conexión de la primera instalación y repita el doble clic. |
 | El puerto 5173 u 8000 está ocupado | Cierre la sesión anterior o el servicio que utiliza ese puerto y abra la demo otra vez. |
 | La web está lista y falta la pestaña | Abra `http://127.0.0.1:5173/` en Edge. El backend escucha en `http://127.0.0.1:8000/`. |
-| Un servicio se detiene | Revise `servicios.log` o `mysql.log` en `%LOCALAPPDATA%\FrioAustralTrack\demo-v1`. |
+| Un servicio se detiene | Revise `servicios.log` y el registro propio del servidor SQL en `%LOCALAPPDATA%\FrioAustralTrack\demo-v2`. |
 
-Los datos de la demo y el material de firma están en ese directorio privado. El código extraído y el ZIP se pueden compartir por separado.
+El perfil y material de firma están en ese directorio privado; los datos SQL están en el esquema exclusivo del servidor. El código extraído y el ZIP se pueden compartir por separado.
