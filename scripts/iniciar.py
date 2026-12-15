@@ -101,7 +101,7 @@ def run():
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--perfiles", nargs="*", metavar="ACCION", help="Administrar perfiles cifrados de conexión local.")
     mode.add_argument("--menu", action="store_true", help="Abrir el menú interactivo de inicio.")
-    mode.add_argument("--demo", action="store_true", help="Iniciar la demo privada MySQL 8.4.")
+    mode.add_argument("--demo", action="store_true", help="Iniciar la demo automática en MySQL/MariaDB local.")
     mode.add_argument("--inicializar", action="store_true", help="Inicializar roles y cuentas en una base local nueva.")
     mode.add_argument("--diagnosticar", nargs="?", const="demo", choices=("demo", "existente"),
                       help="Diagnóstico de solo lectura de la demo o del servidor local configurado.")
@@ -114,7 +114,7 @@ def run():
     mode.add_argument("--django", nargs=argparse.REMAINDER, metavar="COMANDO", help="Ejecutar manage.py en la demo.")
     mode.add_argument("--offline", nargs=argparse.REMAINDER, metavar="COMANDO", help="Usar el cliente de campo.")
     parser.add_argument("--sin-navegador", action="store_true", help="Iniciar sin abrir otra pestaña.")
-    parser.add_argument("--puerto", action="append", default=[], metavar="PUERTO", help="Puerto TCP adicional para --detectar; se puede repetir.")
+    parser.add_argument("--puerto", action="append", default=[], metavar="PUERTO", help="Puerto TCP adicional para --detectar o --demo; se puede repetir.")
     parser.add_argument("--comprobar-configuracion", action="store_true", help="Con --detectar, probar las credenciales del backend/.env local.")
     parser.add_argument("--ayuda", action="help", help="Mostrar ayuda.")
     args = parser.parse_args()
@@ -125,8 +125,10 @@ def run():
             parser.error("El menú requiere una consola interactiva. Use --existente o --demo explícitamente.")
         from scripts.launcher_menu import run_menu
         sys.exit(run_menu(ROOT))
-    if (args.puerto or args.comprobar_configuracion) and not args.detectar:
-        parser.error("--puerto y --comprobar-configuracion requieren --detectar.")
+    if args.comprobar_configuracion and not args.detectar:
+        parser.error("--comprobar-configuracion requiere --detectar.")
+    if args.puerto and not (args.detectar or args.demo):
+        parser.error("--puerto requiere --detectar o --demo.")
     if args.diagnosticar:
         from scripts.database.diagnostics import report
         sys.exit(report(ROOT, args.diagnosticar))
@@ -152,10 +154,11 @@ def run():
 
     from contextlib import nullcontext
     from io import StringIO
-    from scripts.demo_profile import exclusive, load_profile, configure_django
+    from scripts.demo_profile import exclusive
+    from scripts.database.demo_external import demo_directory, prepare_demo, configure_django
+    from scripts.database.configuration import parse_port
     from scripts.local_start import serve
-    directory = Path(os.environ.get("FRIOTRACK_DEMO_HOME") or
-                     Path(os.environ["LOCALAPPDATA"]) / "FrioAustralTrack" / "demo-v1").resolve()
+    directory = demo_directory()
     if directory.is_relative_to(ROOT):
         raise RuntimeError("El directorio privado de la demo debe estar fuera del proyecto.")
     from scripts.database.profiles import private_home
@@ -175,19 +178,18 @@ def run():
             install_dependencies()
         import django
         from django.core.management import call_command
-        from scripts.demo_mysql import running_mysql, find_server
-        print("[2/3] Preparando MySQL…", flush=True)
+        print("[2/3] Preparando base MySQL/MariaDB…", flush=True)
         if args.existente or args.inicializar:
             from scripts.local_setup import effective_backend_config, check_frontend
             from scripts.local_policy import validate_local
+            os.environ.pop("FRIOTRACK_DEMO_MODE", None)
             validate_local(effective_backend_config())
             check_frontend()
             database = nullcontext()
         else:
-            binary = find_server()
-            profile = load_profile(directory)
+            profile = prepare_demo(directory, [parse_port(port) for port in args.puerto])
             configure_django(directory, profile)
-            database = running_mysql(binary, directory, profile)
+            database = nullcontext()
         with database:
             sys.path.insert(0, str(ROOT / "backend"))
             os.environ.setdefault("DJANGO_SETTINGS_MODULE", "core.settings")
