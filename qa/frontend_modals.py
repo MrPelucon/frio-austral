@@ -109,6 +109,7 @@ def run(browser):
         assert len(writes) == before
 
     navigate("trucks")
+    expect(page.get_by_role("heading", name="Camiones", exact=True)).to_be_visible()
     modal, _ = open_modal("+ Nuevo registro", "Nuevo registro · Camiones")
     modal.get_by_label("Código", exact=True).fill("CAM-02")
     modal.get_by_label("Patente").fill("FA-0002")
@@ -121,7 +122,7 @@ def run(browser):
     reject = False
     modal.get_by_role("button", name="Guardar cambios").click()
     expect(modal).to_have_count(0)
-    expect(page.get_by_role("status")).to_contain_text("Cambios guardados correctamente")
+    expect(page.locator("main .notice.success")).to_contain_text("Cambios guardados correctamente")
 
     modal, _ = open_modal("Gestionar sensores", "Gestionar sensores · CAM-01")
     page.keyboard.press("Escape")
