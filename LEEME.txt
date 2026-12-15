@@ -3,8 +3,8 @@ Evaluación Sumativa N.º 4 de Ingeniería de Software
 Equipo Alvarez, Rojas y Morales — revisión de las diez observaciones del docente
 
 1. Clona el repositorio o extrae el ZIP de GitHub en una carpeta nueva.
-2. Abre la raíz del proyecto y ejecuta INICIAR.bat. Para la demostración original selecciona la opción 7 (demo privada MySQL 8.4). También puedes ejecutar INICIAR.bat --demo. Se necesitan Python, Node.js con npm y MySQL Community Server 8.4 para este modo. El primer inicio descarga dependencias.
-3. Usa las cuentas de demostración que muestra la consola. Presiona Enter para detener la aplicación y 0 para salir del menú. Si deseas usar MySQL o MariaDB existente, inicia ese servidor y selecciona la opción 3 del menú; sigue la guía de instalación.
+2. Abre la raíz del proyecto y ejecuta INICIAR.bat. Inicia un servidor local MySQL 8.0.11+ o MariaDB 10.5+ y selecciona la opción 7 (demo automática). También puedes ejecutar INICIAR.bat --demo. Se necesitan Python y Node.js con npm. Autoriza la creación de una base de demostración e introduce la cuenta administrativa SQL solo en el primer inicio. El primer inicio descarga dependencias.
+3. Usa las cuentas administrador, gerencia y hernan que muestra la consola; su clave inicial de demostración es DemoSegura123!. Presiona Enter para detener la aplicación y 0 para salir del menú. Si deseas usar MySQL o MariaDB existente, inicia ese servidor y selecciona la opción 3 del menú; sigue la guía de instalación.
 
 Para la demostración
 • En el dashboard, selecciona En ruta. Con la flota inicial verás 18 camiones. Usa Siguiente para avanzar y Atrás para regresar.
@@ -13,7 +13,7 @@ Para la demostración
 • En Monitoreo selecciona CAM-12. En Carga y despachos del camión verás para HOTEL DEL SUR 80 kg de centolla y 120 kg de salmón.
 • La fecha se muestra como día/mes/año y la hora corresponde a Santiago. Los listados muestran diez filas por página.
 • Seguridad y MFA está en la barra superior. Confirma tu contraseña, agrega la clave a tu aplicación autenticadora y verifica el primer código. Para volver a entrar usa el código del siguiente intervalo.
-• En la pantalla de acceso, Olvidé mi contraseña envía un enlace válido durante 30 minutos. En la demo se usa un buzón local. Para administrador, el correo inicial es administrador@demo.invalid. Abre %LOCALAPPDATA%\FrioAustralTrack\demo-v1\correo-demo y copia el enlace del mensaje más reciente. La consola también indica la carpeta. Al recuperar la contraseña seguirás necesitando MFA si lo activaste.
+• En la pantalla de acceso, Olvidé mi contraseña envía un enlace válido durante 30 minutos. En la demo se usa un buzón local. Para administrador, el correo inicial es administrador@demo.invalid. Abre %LOCALAPPDATA%\FrioAustralTrack\demo-v2\correo-demo y copia el enlace del mensaje más reciente. La consola también indica la carpeta. Al recuperar la contraseña seguirás necesitando MFA si lo activaste.
 • En Pedidos y productos se conserva la sesión del panel. Con administrador, abre Registrar pedido, selecciona ruta y camión, indica el cliente, el destino y los kilos y guarda. El conductor consulta los pedidos de sus rutas. La prueba en Edge y la suite final están en docs/is4/pedidos.
 
 Informe y pruebas
@@ -25,4 +25,4 @@ Para repetir solo las comprobaciones de backend de esta revisión:
     .\INICIAR.bat --django test api.test_revision_docente -v 2
 Para repetir el recorrido automatizado de Edge, con Microsoft Edge y Playwright para Node instalados, ejecuta python -m qa.verificar_interfaz desde el proyecto usando el entorno Python de la demo. Si instalaste Playwright globalmente, configura NODE_PATH con la carpeta que devuelve npm root -g. El recorrido utiliza usuarios ficticios en una base temporal independiente.
 
-El sistema usa datos de demostración para sensores y despachos. Los archivos no incluyen contraseñas ni claves de MFA de las cuentas de prueba.
+El sistema usa datos de demostración para sensores y despachos. La clave inicial conocida solo se usa en la demo local; las credenciales SQL y las claves de MFA se generan y protegen por instalación.
